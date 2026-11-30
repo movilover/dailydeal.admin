@@ -3004,6 +3004,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
               <tr x-show="histOpen[o.fbKey]" x-cloak><td colspan="6" class="text-xs" style="background:var(--bg2);color:var(--fg2)">
                 <div style="line-height:1.7"><b>ঠিকানা:</b> <span x-text="[o.address,o.upazila,o.district,o.division].filter(Boolean).join(', ')"></span><br>
                 <b>পেমেন্ট:</b> <span x-text="(o.payMethod||'—')+(o.trxId?' · TrxID: '+o.trxId:'')"></span><br>
+                <template x-if="o.paymentProof"><span class="inline-block mt-1"><a :href="o.paymentProof" target="_blank" rel="noopener" class="text-xs font-bold px-2 py-1 rounded-lg" style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE"><i class="fa-solid fa-image mr-1"></i>পেমেন্ট প্রুফ দেখুন</a></span><br></template>
                 <b>ট্র্যাকিং:</b> <span x-text="o.trackingLink||o.trackId||'—'"></span><br>
                 <template x-for="l in _logArr(o)" :key="l.t+(l.text||'')"><div>• <span x-text="_hd(l.t)"></span> — <span x-text="l.text"></span></div></template>
                 <template x-for="h in _hist(o)" :key="h.t+h.s"><div style="color:var(--fg3)">↳ স্ট্যাটাস: <span x-text="h.s"></span> (<span x-text="_hd(h.t)"></span>)</div></template></div></td></tr>
@@ -3691,7 +3692,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
                 <td><p class="font-semibold text-xs" style="color:var(--fg)" x-text="getResellerName(d.resellerPhone)"></p><p class="font-mono text-xs" style="color:var(--fg3)" x-text="d.resellerPhone"></p></td>
                 <td><span class="font-mono text-xs font-bold" style="color:var(--accent)" x-text="'৳'+(d.amount||0).toLocaleString()"></span></td>
                 <td class="text-xs" x-text="d.method||'—'"></td>
-                <td class="font-mono text-xs"><span x-text="d.trxId||'—'"></span><template x-if="d.trxId&&trxDup(d.trxId)"><span class="text-xs font-bold px-2 py-0.5 rounded-full ml-1" style="background:#FEF2F2;color:#B91C1C">⚠ ডুপ্লিকেট</span></template></td>
+                <td class="font-mono text-xs"><span x-text="d.trxId||'—'"></span><template x-if="d.trxId&&trxDup(d.trxId)"><span class="text-xs font-bold px-2 py-0.5 rounded-full ml-1" style="background:#FEF2F2;color:#B91C1C">⚠ ডুপ্লিকেট</span></template><template x-if="d.paymentProof"><a :href="d.paymentProof" target="_blank" rel="noopener" class="text-xs font-bold px-2 py-0.5 rounded-full ml-1" style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE"><i class="fa-solid fa-image mr-1"></i>প্রুফ</a></template></td>
                 <td class="text-xs" style="color:var(--fg3)" x-text="d.requestedAt?new Date(d.requestedAt).toLocaleDateString('bn-BD'):''"></td>
                 <td>
                   <span class="text-xs font-bold px-2 py-1 rounded-full" :style="d.status==='pending'?'background:#FFF7ED;color:#C2410C':d.status==='approved'?'background:#F0FDF4;color:#15803D':'background:#FEF2F2;color:#B91C1C'" x-text="d.status==='pending'?'পেন্ডিং':d.status==='approved'?'কনফার্মড':'বাতিল'"></span>
