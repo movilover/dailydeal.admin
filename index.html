@@ -65,6 +65,8 @@ const auth=getAuth(app);
 const _DBURL=cfg.databaseURL;
 const _pathOf=(r)=>{try{const u=new URL(String(r&&r.ref?r.ref:r));return decodeURIComponent(u.pathname).replace(/^\/+|\/+$/g,'')}catch(e){return null}};
 const _tok=async()=>{try{return auth.currentUser?await auth.currentUser.getIdToken():null}catch(e){return null}};
+// শুধু চাবির সংখ্যা (shallow) — পুরো ডাটা ডাউনলোড ছাড়া গোনা
+const _shallowCount=async(path)=>{const t=await _tok();const r=await fetch(_DBURL+'/'+path+'.json?shallow=true'+(t?'&auth='+encodeURIComponent(t):''));if(!r.ok)throw new Error('http'+r.status);const j=await r.json();return j&&typeof j==='object'?Object.keys(j).length:0};
 const _rest=async(method,path,body)=>{
   const t=await _tok();if(!t){const e=new Error('no-auth');e.code='no-auth';throw e}
   const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);
@@ -632,7 +634,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
   <div class="dd-card p-4" style="max-width:660px;width:94%;margin:auto;max-height:90vh;overflow-y:auto;overscroll-behavior:contain">
     <div class="flex items-center justify-between mb-3"><p class="font-bold" style="font-size:17px;color:var(--fg)"><i class="fa-solid fa-stethoscope mr-1" style="color:var(--accent)"></i>পণ্য ডাটা চেক ও মেরামত</p><button @click="hc.open=false" class="btn-ghost text-xs">বন্ধ</button></div>
     <div class="grid gap-2 mb-3" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">
-      <div class="p-3 rounded-2xl" style="background:var(--bg2)"><p class="text-xs" style="color:var(--fg3)">মোট পণ্য</p><p class="font-bold text-xl" x-text="fbProducts.length"></p></div>
+      <div class="p-3 rounded-2xl" style="background:var(--bg2)"><p class="text-xs" style="color:var(--fg3)">মোট পণ্য</p><p class="font-bold text-xl" x-text="productCount"></p></div>
       <div class="p-3 rounded-2xl" style="background:var(--bg2)"><p class="text-xs" style="color:var(--fg3)">ঈদ কালেকশন</p><p class="font-bold text-xl" x-text="fbProducts.filter(p=>p.isEidCollection).length"></p></div>
       <div class="p-3 rounded-2xl" :style="'background:'+(hcOrphans.length?'#FEF2F2':'var(--bg2)')"><p class="text-xs" style="color:var(--fg3)">ক্যাটাগরি অমিল/নেই</p><p class="font-bold text-xl" :style="hcOrphans.length?'color:#DC2626':''" x-text="hcOrphans.length"></p></div>
       <div class="p-3 rounded-2xl" :style="'background:'+(hcNoImg.length?'#FFFBEB':'var(--bg2)')"><p class="text-xs" style="color:var(--fg3)">ছবি নেই</p><p class="font-bold text-xl" x-text="hcNoImg.length"></p></div>
@@ -1951,7 +1953,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
 
   <div x-show="activeTab==='dashboard'" class="animate-fade-in">
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-      <div class="stat-card"><p class="text-xs font-bold uppercase tracking-widest mb-2" style="color:var(--fg3)">মোট পণ্য</p><p class="font-display text-4xl" style="color:var(--fg)" x-text="fbProducts.length"></p><i class="fa-solid fa-box absolute bottom-4 right-4 text-3xl opacity-10" style="color:var(--accent)"></i></div>
+      <div class="stat-card"><p class="text-xs font-bold uppercase tracking-widest mb-2" style="color:var(--fg3)">মোট পণ্য</p><p class="font-display text-4xl" style="color:var(--fg)" x-text="productCount"></p><i class="fa-solid fa-box absolute bottom-4 right-4 text-3xl opacity-10" style="color:var(--accent)"></i></div>
       <div class="stat-card"><p class="text-xs font-bold uppercase tracking-widest mb-2" style="color:var(--fg3)">মোট অর্ডার</p><p class="font-display text-4xl" style="color:var(--fg)" x-text="fbOrders.length"></p><i class="fa-solid fa-receipt absolute bottom-4 right-4 text-3xl opacity-10" style="color:var(--accent)"></i></div>
       <div class="stat-card"><p class="text-xs font-bold uppercase tracking-widest mb-2" style="color:var(--fg3)">ব্যবহারকারী</p><p class="font-display text-4xl" style="color:var(--accent)" x-text="totalUsers"></p><i class="fa-solid fa-users absolute bottom-4 right-4 text-3xl opacity-10" style="color:var(--accent)"></i></div>
       <div class="stat-card"><p class="text-xs font-bold uppercase tracking-widest mb-2" style="color:var(--fg3)">মোট রাজস্ব</p><p class="font-display text-3xl" style="color:var(--accent)" x-text="'৳'+totalRevenue.toLocaleString()"></p><i class="fa-solid fa-bangladeshi-taka-sign absolute bottom-4 right-4 text-3xl opacity-10" style="color:var(--accent)"></i></div>
@@ -4620,7 +4622,7 @@ function Admin(){return{
 vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeePct:0,resellerMarginPct:0,status:'active'}},
   resellerSearch:'',resellerStatusF:'সব',withdrawF:'সব',depositF:'সব',ticketF:'সব',
   msgModal:{open:false,resellerPhone:'',resellerName:'',text:'',amount:''},pwModal:{open:false,phone:'',name:'',pin:'',show:false,busy:false,done:false,err:''},teamModal:{open:false,phone:'',name:'',gen:1,q:''},tmSync:{busy:false,msg:'',last:0,denied:false},
-  totalUsers:0,
+  totalUsers:0,productCount:0,
 
   prodSearch:'',prodSectionF:'',prodCatF:'',
   orderSearch:'',oFilt:'সব',archVer:0,arch:{denied:false,last:0,written:0,count:0},histQ:'',histSel:'',histOpen:{},rhQ:'',rhSel:'',rhOpen:{},orderSuspectOnly:false,custStats:{busy:false,msg:'',last:0},_ordersLoaded:false,unmigOpen:false,
@@ -5411,6 +5413,31 @@ async applyAdjust(){
   },
   logout(){this.authenticated=false;try{sessionStorage.removeItem('dd_admin_auth')}catch(e){}this.loginPw='';if(window.$signOut)window.$signOut()},
 
+  // ভারী লিসেনার — ড্যাশবোর্ড ছাড়া অন্য ট্যাবে গেলে বা ২ মিনিট পরে একবার চালু হয়
+  _loadHeavy(){
+    if(this._heavyOn)return;this._heavyOn=true;
+    window.$db.listenProducts(prods=>{this.fbProducts=prods;this.productCount=prods.length});
+    window.$db.listenNotifications(notifs=>this.fbNotifications=notifs.sort((a,b)=>new Date(b.date||0)-new Date(a.date||0)));
+    window.$db.listenResellers(rs=>{this.fbResellers=rs;this._tmSchedule();if(!this._rrAuto&&rs.length){this._rrAuto=true;setTimeout(()=>this.repairReferralIndex(true),2500)}});
+    window.$db.listenSharedLinks(l=>this.fbLinks=l);
+    window.$db.listenBlocklist(b=>this.fbBlocks=b.sort((x,y)=>(y.at||0)-(x.at||0)));
+    window.$db.listenRecharges(rs=>this.fbRecharges=rs.sort((a,b)=>(b.requestedAt||0)-(a.requestedAt||0)));
+    window.$db.listenServiceOrders(os=>this.fbSvcOrders=os.sort((a,b)=>(b.requestedAt||0)-(a.requestedAt||0)));
+    window.$db.listenWithdrawals(ws=>this.fbWithdrawals=ws.sort((a,b)=>(b.requestedAt||0)-(a.requestedAt||0)));
+    window.$db.listenWalletTx(txs=>this.fbWalletTx=txs.sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)));
+    window.$db.listenDeposits(ds=>this.fbDeposits=ds.sort((a,b)=>(b.requestedAt||0)-(a.requestedAt||0)));
+    window.$db.listenCustReq('deposit',r=>this.fbCustDeposits=r);
+    window.$db.listenCustReq('withdraw',r=>this.fbCustWithdrawals=r);
+    window.$db.listenSupportTickets(ts=>this.fbSupportTickets=ts.sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)));
+  },
+  // মোট ইউজার/পণ্য: আগের সংখ্যা তাৎক্ষণিক দেখায়, তারপর শুধু চাবি গুনে আপডেট (ডাটা ডাউনলোড নয়)
+  async _refreshCounts(){
+    try{const c=JSON.parse(localStorage.getItem('dd_adm_cnt')||'null');if(c){if(c.users!=null)this.totalUsers=c.users;if(c.products!=null&&!this._heavyOn)this.productCount=c.products}}catch(e){}
+    try{this.totalUsers=await _shallowCount('users')}catch(e){console.warn('user count',e)}
+    try{if(!this._heavyOn)this.productCount=await _shallowCount('products')}catch(e){console.warn('product count',e)}
+    try{localStorage.setItem('dd_adm_cnt',JSON.stringify({users:this.totalUsers,products:this.productCount,t:Date.now()}))}catch(e){}
+  },
+
   // ══════════ BOOT ══════════
   boot(){
     try{this.$watch('activeTab',()=>{window.scrollTo(0,0)})}catch(e){}try{this.$watch('fbProducts',()=>this._bkSchedule())}catch(e){}
@@ -5423,29 +5450,24 @@ async applyAdjust(){
     setTimeout(()=>{if(window.__fbReady&&!window.__fbBooted)window.dispatchEvent(new Event('firebase-ready'))},0);
     window.addEventListener('firebase-ready',()=>{
       if(window.__fbBooted)return;window.__fbBooted=true;this.staff=window.$staff||null;try{this._staffListeners()}catch(e){}
-      window.$db.listenProducts(prods=>this.fbProducts=prods);
       window.$db.listenOrders(orders=>{this.fbOrders=orders.sort((a,b)=>new Date(b.timestamp||0)-new Date(a.timestamp||0));this._ordersLoaded=true;this._csSchedule();this._arSchedule();this._tmSchedule()});
-      window.$db.listenUsers(count=>this.totalUsers=count);
+      this._bgBoot=true;setTimeout(()=>{this._bgBoot=false},90000);
+      this._refreshCounts();setInterval(()=>this._refreshCounts(),600000);
+      setTimeout(()=>this._loadHeavy(),120000);
+      this.$watch('activeTab',t=>{if(t!=='dashboard')this._loadHeavy()});
+      if(this.activeTab!=='dashboard')this._loadHeavy();
       window.$db.listenCategories(cats=>{this.fbCategories=cats;this.sortableCats=[...cats].sort((a,b)=>(a.order??99)-(b.order??99));this.$nextTick(()=>this.initSortable())});
       window.$db.listenSections(secs=>{this.fbSections=secs});
-      window.$db.listenNotifications(notifs=>this.fbNotifications=notifs.sort((a,b)=>new Date(b.date||0)-new Date(a.date||0)));
       window.$db.listenCustomButtons(btns=>{this.fbCustomButtons=btns});
       window.$db.listenPinnedProducts(pins=>{this.fbPinned=pins});
       try{window.$db.listenHangerProducts&&window.$db.listenHangerProducts(l=>{this.fbHanger=l;if(!this.hgDirty)this.hgSel=l.map(x=>x.k)})}catch(e){}
-      window.$db.listenResellers(rs=>{this.fbResellers=rs;this._tmSchedule();if(!this._rrAuto&&rs.length){this._rrAuto=true;setTimeout(()=>this.repairReferralIndex(true),2500)}});
-      window.$db.listenSharedLinks(l=>this.fbLinks=l);
-      window.$db.listenBlocklist(b=>this.fbBlocks=b.sort((x,y)=>(y.at||0)-(x.at||0)));
-      window.$db.listenRecharges(rs=>this.fbRecharges=rs.sort((a,b)=>(b.requestedAt||0)-(a.requestedAt||0)));
+      
+      
       window.$db.listenServices(ss=>this.fbServices=ss.sort((a,b)=>(a.order||0)-(b.order||0)));
-      window.$db.listenServiceOrders(os=>this.fbSvcOrders=os.sort((a,b)=>(b.requestedAt||0)-(a.requestedAt||0)));
       window.$db.listenResellerConfig(c=>this._loadRcfg(c||{}));
-      window.$db.listenWithdrawals(ws=>this.fbWithdrawals=ws.sort((a,b)=>(b.requestedAt||0)-(a.requestedAt||0)));
-      window.$db.listenWalletTx(txs=>this.fbWalletTx=txs.sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)));
-      window.$db.listenDeposits(ds=>this.fbDeposits=ds.sort((a,b)=>(b.requestedAt||0)-(a.requestedAt||0)));
-      window.$db.listenCustReq('deposit',r=>this.fbCustDeposits=r);
-      window.$db.listenCustReq('withdraw',r=>this.fbCustWithdrawals=r);
+      
+      
       window.$db.listenVendors(vs=>this.fbVendors=vs.sort((a,b)=>(a.name||'').localeCompare(b.name||'')));
-      window.$db.listenSupportTickets(ts=>this.fbSupportTickets=ts.sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)));
       window.$db.listenSettings(s=>{
         window.__setLoaded=true;
         if(s.settings)Object.assign(this.settings,s.settings);
@@ -6161,7 +6183,7 @@ async applyAdjust(){
   _hist(o){const l=Array.isArray(o.statusHistory)?o.statusHistory:Object.values(o.statusHistory||{});return l.slice(-8)},
   _osig(o){const L=x=>Array.isArray(x)?x.length:(x&&typeof x==='object'?Object.keys(x).length:0);return [o.status,o.total,o.trackNote||'',L(o.trackLog),L(o.adjustments),o.userHidden?1:0,o.trackingLink||'',o.cancelledBy||'',o.deliveredAt||'',o.cancelledAt||'',o.customerName||'',o.phone||'',L(o.statusHistory)].join('|')},
   _arState(){return window.__arch||(window.__arch={map:null,rs:null,busy:false,sig:{},timer:null,denied:false,last:0,written:0})},
-  _arSchedule(){const st=this._arState();if(st.denied)return;clearTimeout(st.timer);st.timer=setTimeout(()=>this.archiveSync(false),4000)},
+  _arSchedule(){const st=this._arState();if(st.denied)return;clearTimeout(st.timer);st.timer=setTimeout(()=>this.archiveSync(false),this._bgBoot?60000:4000)},
   // লাইভ + আর্কাইভ মিলিয়ে সব অর্ডার (লাইভে যেটা আছে সেটাই অগ্রাধিকার)
   _allOrders(){const a=window.__arch||{},m=window.__ao;if(m&&m.live===this.fbOrders&&m.v===this.archVer)return m.list;
     const seen=new Set(),list=[];for(const o of this.fbOrders){seen.add(o.fbKey);list.push(o)}
@@ -6297,7 +6319,7 @@ async applyAdjust(){
     for(const ph of Object.keys(m))out[await this._csHash(ph)]=m[ph];
     return out;
   },
-  _csSchedule(){const st=this._csState();clearTimeout(st.timer);st.timer=setTimeout(()=>this.syncCustomerStats(false),6000)},
+  _csSchedule(){const st=this._csState();clearTimeout(st.timer);st.timer=setTimeout(()=>this.syncCustomerStats(false),this._bgBoot?60000:6000)},
   // অর্ডার থেকে প্রতিবার সংখ্যা নতুন করে গুনে শুধু যা বদলেছে তা লেখা হয় — তাই ডাবল-কাউন্ট হয় না (কাস্টমার/রিসেলারের নিজে বাতিল করাও ধরা পড়ে)
   async syncCustomerStats(force){
     const st=this._csState();
@@ -6499,7 +6521,7 @@ async applyAdjust(){
     return(q?L.filter(m=>this._tmMatchOne(m,q)):L).slice().sort((a,b)=>(b.joinedAt||0)-(a.joinedAt||0));
   },
   openTeam(r){this.teamModal={open:true,phone:r.fbKey,name:r.name||r.fbKey,gen:1,q:''}},
-  _tmSchedule(){const M=window.__tm||(window.__tm={});if(M.denied)return;clearTimeout(M.timer);M.timer=setTimeout(()=>this.syncTeamIndex(false),8000)},
+  _tmSchedule(){const M=window.__tm||(window.__tm={});if(M.denied)return;clearTimeout(M.timer);M.timer=setTimeout(()=>this.syncTeamIndex(false),this._bgBoot?60000:8000)},
   syncTeamNow(){const M=window.__tm||(window.__tm={});M.denied=false;this.tmSync.denied=false;this.syncTeamIndex(true).then(r=>{if(r&&r.ok)this.showToast('টিম সিঙ্ক সম্পন্ন ✅ ('+r.w+'টি আপডেট)','success');else if(this.tmSync.denied)this.showToast('অনুমতি নেই — নতুন Firebase Rules পাবলিশ করুন','error')})},
   // প্রতিটি অ্যাপ্রুভড রিসেলারের টিম teamIndex/<phone>-এ লেখা হয় (শুধু যা বদলেছে) — ইউজার সাইট এখান থেকেই পড়ে
   async syncTeamIndex(force){
