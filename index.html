@@ -3162,6 +3162,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
                   <div class="flex gap-1.5 flex-wrap">
                     <button x-show="r.status==='pending'" @click="approveReseller(r)" class="btn-success !text-xs !py-1.5 !px-2.5"><i class="fa-solid fa-check"></i> অ্যাপ্রুভ</button>
                     <button x-show="r.status==='pending'" @click="rejectReseller(r)" class="btn-danger !text-xs !py-1.5 !px-2.5"><i class="fa-solid fa-xmark"></i> বাতিল</button>
+                    <button x-show="r.status==='approved'" @click="toggleFreeFirstOrder(r)" class="!text-xs !py-1.5 !px-2.5 rounded-lg font-bold" :style="r.freeFirstOrder?'background:#DCFCE7;color:#166534;border:1px solid #86EFAC':'background:var(--card);color:var(--fg2);border:1px solid var(--border)'" x-text="r.freeFirstOrder?'প্রথম অর্ডার ফ্রি: চালু':'প্রথম অর্ডার ফ্রি: বন্ধ'"></button>
                     <button x-show="r.status==='approved'||r.status==='blocked'" @click="toggleBlockReseller(r)" class="btn-warn !text-xs !py-1.5 !px-2.5" x-text="r.status==='blocked'?'আনব্লক':'ব্লক করুন'"></button>
                     <button @click="openMsgModal(r)" class="btn-ghost !text-xs !py-1.5 !px-2.5"><i class="fa-solid fa-envelope"></i></button>
                     <button x-show="r.status!=='pending'" @click="openPwModal(r)" class="btn-primary !text-xs !py-1.5 !px-2.5" title="নতুন পাসওয়ার্ড / PIN সেট করুন"><i class="fa-solid fa-key"></i> পাসওয়ার্ড</button>
@@ -6458,6 +6459,7 @@ async applyAdjust(){
     }catch{this.showToast('অ্যাপ্রুভ ব্যর্থ!','error')}
   },
   async rejectReseller(r){if(!confirm('এই আবেদন বাতিল করবেন?'))return;try{await window.$db.saveReseller({status:'rejected'},r.fbKey);this.showToast('আবেদন বাতিল হয়েছে','success')}catch{this.showToast('ব্যর্থ!','error')}},
+  async toggleFreeFirstOrder(r){const next=!r.freeFirstOrder;try{await window.$db.saveReseller({freeFirstOrder:next},r.fbKey);this.showToast(next?'এই রিসেলারের প্রথম অর্ডার এখন ফ্রি (ডেলিভারি চার্জ লাগবে না)':'এই রিসেলারের প্রথম ২টি অর্ডারে আবার ডেলিভারি চার্জ আগে লাগবে','success')}catch{this.showToast('আপডেট ব্যর্থ হয়েছে','error')}},
   async toggleBlockReseller(r){
     if(!confirm(r.status==='blocked'?'আনব্লক করবেন?':'ব্লক করবেন? ব্লক করলে সে আর রিসেলিং প্যানেল ব্যবহার করতে পারবে না।'))return;
     try{await window.$db.saveReseller({status:r.status==='blocked'?'approved':'blocked'},r.fbKey);this.showToast('স্ট্যাটাস আপডেট হয়েছে','success')}catch{this.showToast('ব্যর্থ!','error')}
