@@ -1276,6 +1276,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
       </div>
       <p class="text-xs font-semibold" x-show="team.err" style="color:#DC2626" x-text="team.err"></p>
       <div class="flex gap-2 flex-wrap">
+        <button type="button" @click="team.form.name='সিইও';team.form.email='anisur01709907223@gmail.com';team.form.perms={resell:true,rsorders:true};team.err=''" class="btn-ghost text-xs"><i class="fa-solid fa-user-tie"></i> সিইও প্রিসেট</button>
         <button type="button" @click="teamCreate()" :disabled="team.busy" class="btn-primary text-xs"><i class="fa-solid fa-user-check"></i><span x-text="team.busy?'তৈরি হচ্ছে…':'স্টাফ তৈরি করুন'"></span></button>
         <button type="button" x-show="team.orphan" @click="teamRetryOrphan()" class="btn-ghost text-xs">আবার সেভ</button>
       </div>
@@ -4726,6 +4727,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
   get filteredOrders(){
     const want=this.activeTab==='delivered'?'delivered':(this.activeTab==='cancelled'?'cancelled':'active');
     return this.fbOrders
+      .filter(o=>!this.staff||!!o.resellerPhone)
       .filter(o=>this.ordGroup(o)===want&&(want!=='active'||this.oFilt==='সব'||o.status===this.oFilt))
       .filter(o=>!this.orderSearch||o.customerName?.includes(this.orderSearch)||o.phone?.includes(this.orderSearch)||String(o.id).includes(this.orderSearch))
       .filter(o=>!this.orderSuspectOnly||!!this.orderSuspect(o));
@@ -5328,6 +5330,7 @@ async applyAdjust(){
     {k:'catalog',label:'নতুন প্রোডাক্ট অ্যাড/এডিট',desc:'সরাসরি পণ্য, ক্যাটাগরি, সেকশন যোগ ও এডিট (অনুমোদন লাগবে না)',tabs:['upload','products','categories','sections','assignment','eid','pinned','hanger']},
     {k:'importer',label:'ইম্পোর্টিং',desc:'সাপ্লায়ার থেকে পণ্য ইম্পোর্ট ও সাপ্লায়ার অর্ডার (API কী শুধু অ্যাডমিন)',tabs:['sup_import','sup_orders']},
     {k:'resell',label:'রিসেলিং',desc:'রিসেলার, লিংক, ভেন্ডর, রিচার্জ, সার্ভিস ও রিসেলিং সেটিংস',tabs:['resellers','dues','reslinks','vendors','recharges','services','svcorders','resellcfg']},
+    {k:'rsorders',label:'রিসেলিং অর্ডার ও ডেলিভারি',desc:'শুধু রিসেলিং প্রোডাক্ট অর্ডার দেখা ও ডেলিভারি স্ট্যাটাস বদলানো (অন্য অর্ডার দেখা যাবে না)',tabs:['orders']},
     {k:'intl',label:'ইন্টারন্যাশনাল',desc:'বিদেশে পণ্য ও ডেলিভারি, ইন্টারন্যাশনাল ক্যাটাগরি',tabs:['sup_intl','sup_ship']}
   ],
   can(k){return !this.staff||(this.staff.perms||{})[k]===true},
@@ -5910,7 +5913,7 @@ async applyAdjust(){
       products:d.products||{},categories:d.categories||{},sections:d.sections||{},images:[...s].map(u=>({url:u,file:this._imgKey(u)}))};
   },
   _bkSave(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},
-  _bkSchedule(){clearTimeout(this._bkT);this._bkT=setTimeout(()=>this.bkSnapshot(true),45000)},
+  _bkSchedule(){if(this.staff)return;clearTimeout(this._bkT);this._bkT=setTimeout(()=>this.bkSnapshot(true),45000)},
   async bkLoadIdx(){try{const v=await window.$db.getOnceVal('backups/index')||{};this.bk.idx=Object.entries(v).map(([d,x])=>({day:d,...x})).sort((a,b)=>b.day.localeCompare(a.day))}catch(e){this.bk.err=/permission/i.test(String(e&&(e.code||e.message)))?'রুলসে "backups" নোড যোগ করুন (database_rules.json আপডেট করে Publish দিন)':'তালিকা আনা যায়নি'}},
   async bkSnapshot(auto){
     if(this._bkBusy)return;
@@ -6185,7 +6188,7 @@ async applyAdjust(){
   _hist(o){const l=Array.isArray(o.statusHistory)?o.statusHistory:Object.values(o.statusHistory||{});return l.slice(-8)},
   _osig(o){const L=x=>Array.isArray(x)?x.length:(x&&typeof x==='object'?Object.keys(x).length:0);return [o.status,o.total,o.trackNote||'',L(o.trackLog),L(o.adjustments),o.userHidden?1:0,o.trackingLink||'',o.cancelledBy||'',o.deliveredAt||'',o.cancelledAt||'',o.customerName||'',o.phone||'',L(o.statusHistory)].join('|')},
   _arState(){return window.__arch||(window.__arch={map:null,rs:null,busy:false,sig:{},timer:null,denied:false,last:0,written:0})},
-  _arSchedule(){const st=this._arState();if(st.denied)return;clearTimeout(st.timer);st.timer=setTimeout(()=>this.archiveSync(false),this._bgBoot?60000:4000)},
+  _arSchedule(){if(this.staff)return;const st=this._arState();if(st.denied)return;clearTimeout(st.timer);st.timer=setTimeout(()=>this.archiveSync(false),this._bgBoot?60000:4000)},
   // লাইভ + আর্কাইভ মিলিয়ে সব অর্ডার (লাইভে যেটা আছে সেটাই অগ্রাধিকার)
   _allOrders(){const a=window.__arch||{},m=window.__ao;if(m&&m.live===this.fbOrders&&m.v===this.archVer)return m.list;
     const seen=new Set(),list=[];for(const o of this.fbOrders){seen.add(o.fbKey);list.push(o)}
@@ -6321,7 +6324,7 @@ async applyAdjust(){
     for(const ph of Object.keys(m))out[await this._csHash(ph)]=m[ph];
     return out;
   },
-  _csSchedule(){const st=this._csState();clearTimeout(st.timer);st.timer=setTimeout(()=>this.syncCustomerStats(false),this._bgBoot?60000:6000)},
+  _csSchedule(){if(this.staff)return;const st=this._csState();clearTimeout(st.timer);st.timer=setTimeout(()=>this.syncCustomerStats(false),this._bgBoot?60000:6000)},
   // অর্ডার থেকে প্রতিবার সংখ্যা নতুন করে গুনে শুধু যা বদলেছে তা লেখা হয় — তাই ডাবল-কাউন্ট হয় না (কাস্টমার/রিসেলারের নিজে বাতিল করাও ধরা পড়ে)
   async syncCustomerStats(force){
     const st=this._csState();
@@ -6524,7 +6527,7 @@ async applyAdjust(){
     return(q?L.filter(m=>this._tmMatchOne(m,q)):L).slice().sort((a,b)=>(b.joinedAt||0)-(a.joinedAt||0));
   },
   openTeam(r){this.teamModal={open:true,phone:r.fbKey,name:r.name||r.fbKey,gen:1,q:''}},
-  _tmSchedule(){const M=window.__tm||(window.__tm={});if(M.denied)return;clearTimeout(M.timer);M.timer=setTimeout(()=>this.syncTeamIndex(false),this._bgBoot?60000:8000)},
+  _tmSchedule(){if(this.staff)return;const M=window.__tm||(window.__tm={});if(M.denied)return;clearTimeout(M.timer);M.timer=setTimeout(()=>this.syncTeamIndex(false),this._bgBoot?60000:8000)},
   syncTeamNow(){const M=window.__tm||(window.__tm={});M.denied=false;this.tmSync.denied=false;this.syncTeamIndex(true).then(r=>{if(r&&r.ok)this.showToast('টিম সিঙ্ক সম্পন্ন ✅ ('+r.w+'টি আপডেট)','success');else if(this.tmSync.denied)this.showToast('অনুমতি নেই — নতুন Firebase Rules পাবলিশ করুন','error')})},
   // প্রতিটি অ্যাপ্রুভড রিসেলারের টিম teamIndex/<phone>-এ লেখা হয় (শুধু যা বদলেছে) — ইউজার সাইট এখান থেকেই পড়ে
   async syncTeamIndex(force){
