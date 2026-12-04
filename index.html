@@ -145,9 +145,9 @@ onAuthStateChanged(auth,async u=>{
   if(u.email===ADMIN_EMAIL){window.$staff=null;window.$owner=true;_show(true);_chg();return}
   window.$owner=false;
   /* অ্যাডমিন নয় — স্টাফ রেকর্ড (staff/<uid>) আছে ও চালু থাকলে ঢুকতে দেওয়া হয়, নইলে আগের মতোই বের করে দেওয়া হয় */
-  let rec=null;try{rec=(await get(ref(db,'staff/'+u.uid))).val()}catch(e){}
+  let rec=null,rErr=null;try{rec=(await get(ref(db,'staff/'+u.uid))).val()}catch(e){rErr=e}
   if(my!==_seq)return;
-  if(!_ok(rec)){const m=ov.querySelector('#al-m');if(m)m.textContent='এই অ্যাকাউন্টে অ্যাডমিন প্যানেলের অ্যাক্সেস নেই';window.$staff=null;signOut(auth);return}
+  if(!_ok(rec)){const m=ov.querySelector('#al-m');if(m)m.textContent=rErr?'স্টাফ রেকর্ড পড়া যাচ্ছে না — Firebase-এ নতুন রুলস Publish হয়েছে কিনা দেখুন':(!rec?'এই জিমেইল এখনো স্টাফ হিসেবে যোগ হয়নি — অ্যাডমিনে টিম ট্যাব → সিইও প্রিসেট → স্টাফ তৈরি করুন':'এই অ্যাকাউন্টের অ্যাক্সেস চালু নেই — টিম ট্যাবে অ্যাক্সেস চালু করুন');window.$staff=null;signOut(auth);return}
   window.$staff={uid:u.uid,email:u.email||'',name:rec.name||'',perms:rec.perms};
   _show(true);_chg();
   _unsub=onValue(ref(db,'staff/'+u.uid),sn=>{   /* অ্যাডমিন অনুমতি বদলালে/বন্ধ করলে সাথে সাথে কার্যকর */
