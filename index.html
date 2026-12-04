@@ -3138,42 +3138,102 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
       </div>
     </div>
 
-    <div class="dd-card overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="dd-table">
-          <thead><tr><th>নাম / ফোন</th><th>শপের নাম</th><th>রেফার করেছে</th><th>টিম মেম্বার</th><th>নিজস্ব কোড</th><th>ওয়ালেট</th><th>স্ট্যাটাস</th><th>এক্সন</th></tr></thead>
-          <tbody>
-            <template x-for="r in filteredResellers" :key="r.fbKey">
-              <tr>
-                <td><p class="font-semibold text-xs" style="color:var(--fg)" x-text="r.name||'—'"></p><p class="font-mono text-xs" style="color:var(--fg3)" x-text="r.fbKey"></p><p class="text-xs mt-1 px-2 py-1 rounded-lg font-semibold" style="background:#FEF3C7;color:#92400E;display:inline-block" x-show="searchNote(r)" x-text="'📝 '+searchNote(r)"></p></td>
-                <td class="text-xs font-semibold" style="color:var(--fg)" x-text="r.shopName||'—'"></td>
-                <td class="text-xs" style="color:var(--fg2)" x-text="r.referredBy?getResellerName(r.referredBy):'— (ডিরেক্ট)'"></td>
-                <td>
-                  <button type="button" @click="openTeam(r)" class="text-left" style="background:none;border:none;cursor:pointer;padding:0" :title="'টিম দেখুন'">
-                    <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-xl" :style="teamCount(r.fbKey).total?'background:var(--accentL);color:var(--accent)':'background:#F3F4F6;color:#6B7280'"><i class="fa-solid fa-users"></i><span x-text="teamCount(r.fbKey).total+' জন'"></span></span>
-                    <span class="block text-xs mt-1" style="color:var(--fg3)" x-show="teamCount(r.fbKey).total" x-text="'১ম '+teamCount(r.fbKey).g1+' · ২য় '+teamCount(r.fbKey).g2+' · ৩য় '+teamCount(r.fbKey).g3"></span>
-                  </button>
-                </td>
-                <td><span class="font-mono text-xs font-bold px-2 py-1 rounded-lg" style="background:var(--accentL);color:var(--accent)" x-text="r.myReferralCode||'—'"></span></td>
-                <td><span class="font-mono text-xs font-bold" style="color:#16A34A" x-text="'৳'+(r.walletBalance||0).toLocaleString()"></span><span x-show="(r.deliveryDue||0)>0" class="block font-mono text-xs font-bold" style="color:#DC2626" x-text="'⚠ ডেলিভারি বকেয়া −৳'+(r.deliveryDue||0).toLocaleString()"></span><span x-show="(r.referralBalance||0)>0" class="block font-mono text-xs font-bold" style="color:#7C3AED" x-text="'রেফারেল ৳'+(r.referralBalance||0).toLocaleString()"></span><span x-show="r.status==='approved'" class="block text-xs font-bold mt-0.5" :style="refSoldCount(r.fbKey)>=refMinSales?'color:#15803D':'color:#B45309'" x-text="(refSoldCount(r.fbKey)>=refMinSales?'✅ ':'🔒 ')+'সেল '+refSoldCount(r.fbKey)+'/'+refMinSales"></span></td>
-                <td>
-                  <span class="text-xs font-bold px-2 py-1 rounded-full" :style="r.status==='pending'?'background:#FFF7ED;color:#C2410C':r.status==='approved'?'background:#F0FDF4;color:#15803D':r.status==='blocked'?'background:#FEF2F2;color:#B91C1C':'background:#F3F4F6;color:#6B7280'" x-text="r.status==='pending'?'পেন্ডিং':r.status==='approved'?'অ্যাপ্রুভড':r.status==='blocked'?'ব্লকড':'বাতিল'"></span>
-                </td>
-                <td>
-                  <div class="flex gap-1.5 flex-wrap">
-                    <button x-show="r.status==='pending'" @click="approveReseller(r)" class="btn-success !text-xs !py-1.5 !px-2.5"><i class="fa-solid fa-check"></i> অ্যাপ্রুভ</button>
-                    <button x-show="r.status==='pending'" @click="rejectReseller(r)" class="btn-danger !text-xs !py-1.5 !px-2.5"><i class="fa-solid fa-xmark"></i> বাতিল</button>
-                    <button x-show="r.status==='approved'" @click="toggleFreeFirstOrder(r)" class="!text-xs !py-1.5 !px-2.5 rounded-lg font-bold" :style="r.freeFirstOrder?'background:#DCFCE7;color:#166534;border:1px solid #86EFAC':'background:var(--card);color:var(--fg2);border:1px solid var(--border)'" x-text="r.freeFirstOrder?'প্রথম অর্ডার ফ্রি: চালু':'প্রথম অর্ডার ফ্রি: বন্ধ'"></button>
-                    <button x-show="r.status==='approved'||r.status==='blocked'" @click="toggleBlockReseller(r)" class="btn-warn !text-xs !py-1.5 !px-2.5" x-text="r.status==='blocked'?'আনব্লক':'ব্লক করুন'"></button>
-                    <button @click="openMsgModal(r)" class="btn-ghost !text-xs !py-1.5 !px-2.5"><i class="fa-solid fa-envelope"></i></button>
-                    <button x-show="r.status!=='pending'" @click="openPwModal(r)" class="btn-primary !text-xs !py-1.5 !px-2.5" title="নতুন পাসওয়ার্ড / PIN সেট করুন"><i class="fa-solid fa-key"></i> পাসওয়ার্ড</button>
-                    <button @click="deleteReseller(r)" class="btn-ghost !text-xs !py-1.5 !px-2.5"><i class="fa-solid fa-trash"></i></button>
+    <style>
+    .rs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+    .rs-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+    .rs-card.rs-pending{border-left:4px solid #F59E0B}
+    .rs-card.rs-approved{border-left:4px solid #16A34A}
+    .rs-card.rs-blocked{border-left:4px solid #DC2626}
+    .rs-head{display:flex;align-items:center;gap:10px;min-width:0}
+    .rs-av{width:42px;height:42px;border-radius:14px;background:var(--accent);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none;font-size:16px}
+    .rs-id{min-width:0;flex:1}
+    .rs-name{font-weight:800;font-size:14px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+    .rs-phone{font-family:monospace;font-size:12px;color:var(--fg3);margin:2px 0 0}
+    .rs-chip{font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;flex:none;white-space:nowrap}
+    .rs-meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12px;color:var(--fg2)}
+    .rs-meta b{color:var(--fg)}
+    .rs-code{font-family:monospace;font-weight:800;color:var(--accent);background:var(--accentL);padding:2px 8px;border-radius:8px}
+    .rs-note{font-size:12px;background:#FEF3C7;color:#92400E;padding:6px 10px;border-radius:10px;margin:0}
+    .rs-warn{font-size:12px;font-weight:800;color:#DC2626;margin:0}
+    .rs-stats{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px}
+    .rs-stat{background:var(--bg2,#F8FAFC);border:1px solid var(--border);border-radius:14px;padding:8px 10px;text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0;font:inherit;color:inherit}
+    button.rs-stat{cursor:pointer}
+    .rs-stat small{font-size:10px;color:var(--fg3);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+    .rs-stat b{font-size:14px;color:var(--fg)}
+    .rs-stat em{font-style:normal;font-size:10px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .rs-stat-wallet b{color:#16A34A}
+    .rs-acts{display:flex;flex-direction:column;gap:8px;border-top:1px dashed var(--border);padding-top:12px}
+    .rs-main{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .rs-sec{display:flex;flex-wrap:wrap;gap:6px}
+    .rs-pend{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .rs-b{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px;border-radius:12px;font-size:12px;font-weight:700;border:1px solid var(--border);background:var(--card);color:var(--fg2);cursor:pointer;white-space:nowrap}
+    .rs-b-green{background:#16A34A;color:#fff;border-color:#16A34A}
+    .rs-b-blue{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .rs-b-ok{background:#F0FDF4;color:#15803D;border-color:#86EFAC}
+    .rs-b-amber{background:#FFFBEB;color:#B45309;border-color:#FCD34D}
+    .rs-b-red{background:#FEF2F2;color:#B91C1C;border-color:#FECACA}
+    .rs-b-on{background:#DCFCE7;color:#166534;border-color:#86EFAC}
+    @media(max-width:480px){.rs-grid{grid-template-columns:1fr}}
+    </style>
+    <div class="rs-wrap">
+      <div class="rs-grid">
+        <template x-for="r in filteredResellers" :key="r.fbKey">
+          <article class="rs-card" :class="'rs-'+(r.status||'none')">
+            <header class="rs-head">
+              <div class="rs-av" x-text="(r.name||'?').trim().charAt(0).toUpperCase()"></div>
+              <div class="rs-id">
+                <p class="rs-name" x-text="r.name||'—'"></p>
+                <p class="rs-phone" x-text="r.fbKey"></p>
+              </div>
+              <span class="rs-chip" :style="r.status==='pending'?'background:#FFF7ED;color:#C2410C':r.status==='approved'?'background:#F0FDF4;color:#15803D':r.status==='blocked'?'background:#FEF2F2;color:#B91C1C':'background:#F3F4F6;color:#6B7280'" x-text="r.status==='pending'?'পেন্ডিং':r.status==='approved'?'অ্যাপ্রুভড':r.status==='blocked'?'ব্লকড':'বাতিল'"></span>
+            </header>
+            <div class="rs-meta">
+              <span><i class="fa-solid fa-store"></i> <b x-text="r.shopName||'—'"></b></span>
+              <span><i class="fa-solid fa-user-plus"></i> রেফার: <b x-text="r.referredBy?getResellerName(r.referredBy):'ডিরেক্ট'"></b></span>
+              <span class="rs-code" x-text="r.myReferralCode||'কোড নেই'"></span>
+            </div>
+            <p class="rs-note" x-show="searchNote(r)" x-text="'📝 '+searchNote(r)"></p>
+            <div class="rs-stats">
+              <div class="rs-stat rs-stat-wallet">
+                <small>ওয়ালেট</small>
+                <b class="font-mono" x-text="'৳'+(r.walletBalance||0).toLocaleString()"></b>
+                <em x-show="(r.referralBalance||0)>0" x-text="'রেফারেল ৳'+(r.referralBalance||0).toLocaleString()"></em>
+              </div>
+              <button type="button" class="rs-stat" @click="openTeam(r)" title="টিম দেখুন">
+                <small>টিম মেম্বার</small>
+                <b x-text="teamCount(r.fbKey).total+' জন'"></b>
+                <em x-show="teamCount(r.fbKey).total" x-text="'১ম '+teamCount(r.fbKey).g1+' · ২য় '+teamCount(r.fbKey).g2+' · ৩য় '+teamCount(r.fbKey).g3"></em>
+              </button>
+              <div class="rs-stat" x-show="r.status==='approved'">
+                <small>সেল</small>
+                <b :style="refSoldCount(r.fbKey)>=refMinSales?'color:#15803D':'color:#B45309'" x-text="refSoldCount(r.fbKey)+'/'+refMinSales"></b>
+                <em x-text="refSoldCount(r.fbKey)>=refMinSales?'রেফারেল আনলক':'এখনো লক'"></em>
+              </div>
+            </div>
+            <p class="rs-warn" x-show="(r.deliveryDue||0)>0" x-text="'⚠ ডেলিভারি বকেয়া −৳'+(r.deliveryDue||0).toLocaleString()"></p>
+            <div class="rs-acts">
+              <template x-if="r.status==='pending'">
+                <div class="rs-pend">
+                  <button type="button" @click="approveReseller(r)" class="rs-b rs-b-ok"><i class="fa-solid fa-check"></i> অ্যাপ্রুভ</button>
+                  <button type="button" @click="rejectReseller(r)" class="rs-b rs-b-red"><i class="fa-solid fa-xmark"></i> বাতিল</button>
+                </div>
+              </template>
+              <template x-if="r.status!=='pending'">
+                <div class="space-y-2">
+                  <div class="rs-main">
+                    <button type="button" @click="openMsgModal(r)" class="rs-b rs-b-green"><i class="fa-solid fa-wallet"></i> টাকা যোগ / মেসেজ</button>
+                    <button type="button" @click="openPwModal(r)" class="rs-b rs-b-blue"><i class="fa-solid fa-key"></i> পাসওয়ার্ড</button>
                   </div>
-                </td>
-              </tr>
-            </template>
-          </tbody>
-        </table>
+                  <div class="rs-sec">
+                    <button type="button" x-show="r.status==='approved'||r.status==='blocked'" @click="toggleBlockReseller(r)" class="rs-b rs-b-amber" x-text="r.status==='blocked'?'আনব্লক করুন':'ব্লক করুন'"></button>
+                    <button type="button" x-show="r.status==='approved'" @click="toggleFreeFirstOrder(r)" class="rs-b" :class="r.freeFirstOrder?'rs-b-on':''" x-text="r.freeFirstOrder?'প্রথম অর্ডার ফ্রি: চালু':'প্রথম অর্ডার ফ্রি: বন্ধ'"></button>
+                    <button type="button" @click="deleteReseller(r)" class="rs-b rs-b-red"><i class="fa-solid fa-trash"></i> মুছুন</button>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </article>
+        </template>
       </div>
       <div x-show="filteredResellers.length===0" class="text-center py-12" style="color:var(--fg3)">
         <i class="fa-solid fa-store-slash text-4xl mb-3 opacity-30"></i><p class="text-sm">কোনো রিসেলার নেই</p>
