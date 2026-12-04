@@ -161,7 +161,7 @@ window.$adminTok=async()=>auth.currentUser?await auth.currentUser.getIdToken():n
 window.$signOut=()=>signOut(auth);
 window.$sendReset=(email)=>sendPasswordResetEmail(auth,email);
 /* স্টাফ অ্যাকাউন্ট তৈরি: আলাদা (সেকেন্ডারি) অ্যাপ দিয়ে, যাতে অ্যাডমিনের নিজের লগইন সেশন নষ্ট না হয় */
-window.$createStaffAuth=async(email,pw)=>{const sec=initializeApp(app.options,'staff'+Date.now());try{const sa=getAuth(sec);const c=await createUserWithEmailAndPassword(sa,email,pw);const uid=c.user.uid;try{await signOut(sa)}catch(e){}return uid}finally{try{await deleteApp(sec)}catch(e){}}};
+window.$createStaffAuth=async(email,pw)=>{const sec=initializeApp(app.options,'staff'+Date.now());try{const sa=getAuth(sec);let uid;try{const c=await createUserWithEmailAndPassword(sa,email,pw);uid=c.user.uid}catch(e){if(String(e&&e.code||'')!=='auth/email-already-in-use')throw e;try{const c2=await signInWithEmailAndPassword(sa,email,pw);uid=c2.user.uid}catch(e2){const err=new Error('existing');err.code='auth/existing-wrong-password';throw err}}try{await signOut(sa)}catch(e){}return uid}finally{try{await deleteApp(sec)}catch(e){}}};
 window.$db={
   // অ্যান্ড্রয়েড অ্যাপ (appConfig = পাবলিক সেটিংস, appInstalls = অ্যাপ ইউজার, appClicks = ডাউনলোড বাটন ক্লিক)
   listenAppConfig:(cb)=>onValue(ref(db,'appConfig'),s=>cb(s.val()||{}),()=>cb({})),
@@ -5390,6 +5390,7 @@ async applyAdjust(){
     }catch(e){
       const c=String(e&&e.code||'');
       if(uid){T.orphan={uid,name,email,perms};T.err='অ্যাকাউন্ট তৈরি হয়েছে কিন্তু অ্যাক্সেস সেভ হয়নি (রুলস আপডেট করেছেন?) — নিচের "আবার সেভ" চাপুন';}
+      else if(c==='auth/existing-wrong-password')T.err='এই জিমেইলের লগইন আগে থেকেই আছে। সেই লগইনের পুরনো পাসওয়ার্ড দিন (পাসওয়ার্ড ভুলে গেলে Firebase Console → Authentication থেকে বদলান)';
       else if(c==='auth/email-already-in-use')T.err='এই ইমেইলে অ্যাকাউন্ট আগে থেকেই আছে — অন্য ইমেইল ব্যবহার করুন';
       else if(c==='auth/weak-password')T.err='পাসওয়ার্ড দুর্বল — আরও শক্ত দিন';
       else if(c==='auth/invalid-email')T.err='ইমেইল সঠিক নয়';
