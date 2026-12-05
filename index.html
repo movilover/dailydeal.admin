@@ -483,6 +483,7 @@ select.dd-input{appearance:none;-webkit-appearance:none;cursor:pointer}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
 .lp-top .lp-ico{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--accentL);color:var(--accent);font-size:16px}.lp-box{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:14px}.lp-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:800;color:var(--fg)}.lp-h i{color:var(--accent)}.lp-sub{font-size:11px;font-weight:600;color:var(--fg3)}.lp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lp-note{font-size:11px;color:var(--fg3);margin-top:8px;line-height:1.5}.lp-tag{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;background:var(--bg2);color:var(--fg3);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.lp-tag.on{background:var(--accentL);color:var(--accent)}
 </style>
+<style>.pm-main{border:1px solid var(--border);border-radius:14px;margin-bottom:10px;background:var(--card);overflow:hidden}.pm-head{display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer;flex-wrap:wrap}.pm-head.open{background:var(--bg2)}.pm-ord{display:flex;flex-direction:column;gap:3px}.pm-ord button{width:26px;height:20px;border:none;border-radius:6px;background:var(--bg3);color:var(--fg2);cursor:pointer;font-size:10px;display:flex;align-items:center;justify-content:center}.pm-ord button:disabled{opacity:.35;cursor:default}.pm-no{font:700 12px monospace;color:var(--fg3);min-width:16px;text-align:center}.pm-emo{font-size:20px;line-height:1}.pm-nm{flex:1;min-width:150px;display:flex;flex-direction:column;gap:2px}.pm-nm b{font-size:14px;color:var(--fg)}.pm-nm small{font-size:11px;color:var(--fg3)}.pm-caret{color:var(--fg3);font-size:12px}.pm-body{border-top:1px solid var(--border);padding:8px}.pm-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px;border-radius:12px;background:var(--bg2);margin-bottom:6px}.pm-row.is-main{background:var(--accentL)}.pm-rn{flex:1 1 160px;min-width:0;display:flex;flex-direction:column;gap:2px}.pm-rn b{font-size:13px;color:var(--fg)}.pm-rn small{font-size:11px;color:var(--fg3)}.pm-fields{display:flex;gap:8px;flex-wrap:wrap}.pm-fields label{display:flex;flex-direction:column;gap:3px;width:96px;font-size:10.5px;font-weight:700;color:var(--fg3)}.pm-fields input{width:100%;padding:7px 8px;border:1.5px solid var(--border);border-radius:9px;background:var(--card);color:var(--fg);font-size:13px;box-sizing:border-box}.pm-ex{flex:1 1 100%;margin:0;font-size:11.5px;color:var(--fg2)}.pm-apply{margin-left:auto}@media(max-width:480px){.pm-fields label{width:calc(33.33% - 6px);flex:1}}</style>
 <style>.szc{padding:6px 12px;border-radius:99px;border:1.5px solid var(--border);background:var(--card);color:var(--fg);font:600 12px inherit;cursor:pointer}.szc.on{background:var(--accent);border-color:var(--accent);color:#fff}.paycard{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg2)}.paylogo{width:54px;height:54px;border-radius:12px;background:var(--card);border:1px solid var(--border);display:grid;place-items:center;flex:none;overflow:hidden;font-weight:800;color:var(--fg3)}.paylogo img{max-width:100%;max-height:100%;object-fit:contain}</style>
 
 <style id="dd-admin-fix">
@@ -733,7 +734,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
         </select></div>
       </div>
     </div>
-    <div x-show="catModal.editing" x-cloak class="lp-box mt-5"><p class="lp-h"><i class="fa-solid fa-chart-line"></i> প্রফিট রুল <span class="lp-sub">এই ক্যাটাগরির সব পণ্যে</span></p><div class="lp-grid"><div><label class="dd-label">নরমাল প্রফিট %</label><input class="dd-input" type="number" step="0.5" x-model.number="catModal.form.pN" placeholder="ডিফল্ট"/></div><div><label class="dd-label">রিসেলার প্রফিট %</label><input class="dd-input" type="number" step="0.5" x-model.number="catModal.form.pR" placeholder="ডিফল্ট"/></div></div><p class="lp-note" x-text="lpModalHint"></p><button type="button" class="btn-primary w-full mt-3" style="justify-content:center" :disabled="catModal.saving" @click="lpSaveCat()"><i class="fa-solid fa-bolt"></i> প্রফিট সেভ ও পণ্যে প্রয়োগ</button><p class="lp-note">খালি রাখলে মূল ক্যাটাগরি বা সব পণ্যের ডিফল্ট ব্যবহার হবে। সাব-ক্যাটাগরির রুল মূল ক্যাটাগরিকে ওভাররাইড করে। হিসাব হয় পণ্যের কস্ট থেকে।</p></div><div class="flex gap-3 mt-5">
+    <div x-show="catModal.editing" x-cloak class="lp-box mt-5"><p class="lp-h"><i class="fa-solid fa-chart-line"></i> প্রফিট রুল <span class="lp-sub">এই ক্যাটাগরির সব পণ্যে</span></p><div class="lp-grid"><div><label class="dd-label">নরমাল প্রফিট %</label><input class="dd-input" type="number" step="0.5" x-model.number="catModal.form.pN" placeholder="ডিফল্ট"/></div><div><label class="dd-label">রিসেলার প্রফিট %</label><input class="dd-input" type="number" step="0.5" x-model.number="catModal.form.pR" placeholder="ডিফল্ট"/></div><div><label class="dd-label">আগের দাম +% (মার্কেট)</label><input class="dd-input" type="number" step="0.5" x-model.number="catModal.form.pM" placeholder="ডিফল্ট"/></div></div><p class="lp-note" x-text="lpModalHint"></p><button type="button" class="btn-primary w-full mt-3" style="justify-content:center" :disabled="catModal.saving" @click="lpSaveCat()"><i class="fa-solid fa-bolt"></i> প্রফিট সেভ ও পণ্যে প্রয়োগ</button><p class="lp-note">খালি রাখলে মূল ক্যাটাগরি বা সব পণ্যের ডিফল্ট ব্যবহার হবে। সাব-ক্যাটাগরির রুল মূল ক্যাটাগরিকে ওভাররাইড করে। হিসাব হয় পণ্যের কস্ট থেকে।</p></div><div class="flex gap-3 mt-5">
       <button @click="saveCategory()" :disabled="catModal.saving" class="btn-primary flex-1" style="justify-content:center">
         <span x-show="catModal.saving"><i class="fa-solid fa-spinner fa-spin mr-1"></i>সেভ হচ্ছে...</span>
         <span x-show="!catModal.saving"><i class="fa-solid fa-save mr-1"></i>সেভ করুন</span>
@@ -1679,6 +1680,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
         <div class="grid grid-cols-2 gap-3">
           <div><label class="dd-label">নরমাল সাইট (ইউজার) প্রফিট %</label><input class="dd-input" type="number" step="0.5" min="-90" max="500" x-model="gp.normalPct" placeholder="যেমন 35"/></div>
           <div><label class="dd-label">রিসেলার সাইট প্রফিট %</label><input class="dd-input" type="number" step="0.5" min="-90" max="500" x-model="gp.resellPct" placeholder="যেমন 10"/></div>
+          <div><label class="dd-label">আগের দাম +% (মার্কেট, কাটা দেখাবে)</label><input class="dd-input" type="number" step="0.5" min="0" max="500" x-model="gp.marketPct" placeholder="যেমন 10 · ০ = দেখাবে না"/></div>
         </div>
         <p class="text-xs" style="color:#B45309" x-show="gpWarn" x-cloak>⚠ রিসেলার % নরমাল % এর চেয়ে বেশি — রিসেলার দাম নরমাল দামের বেশি হতে পারবে না, তাই সীমিত করা হবে।</p>
         <p class="text-xs" style="color:var(--fg2)" x-text="gpPreview"></p>
@@ -1751,6 +1753,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
             <div class="grid grid-cols-2 gap-2">
               <div><label class="dd-label">গ্লোবাল সাইট প্রফিট %</label><input type="number" class="dd-input" :value="grRule(c).gPct" @input="grSet(c,'gPct',$event.target.value)" placeholder="যেমন 35"/></div>
               <div><label class="dd-label">রিসেলিং সাইট প্রফিট %</label><input type="number" class="dd-input" :value="grRule(c).rPct" @input="grSet(c,'rPct',$event.target.value)" placeholder="যেমন 20"/></div>
+              <div><label class="dd-label">আগের দাম +% (মার্কেট)</label><input type="number" class="dd-input" :value="grRule(c).mPct" @input="grSet(c,'mPct',$event.target.value)" placeholder="০ = দেখাবে না"/></div>
               <div><label class="dd-label">গ্লোবাল সাইট ডেলিভারি</label>
                 <select class="dd-input" :value="grRule(c).gMode" @change="grSet(c,'gMode',$event.target.value)"><option value="default">দেশ অনুযায়ী (ডিফল্ট)</option><option value="fixed">নির্দিষ্ট চার্জ</option><option value="free">ফ্রি</option></select>
                 <input type="number" class="dd-input mt-1" x-show="grRule(c).gMode==='fixed'" :value="grRule(c).gFee" @input="grSet(c,'gFee',$event.target.value)" placeholder="চার্জ ৳"/></div>
@@ -2467,8 +2470,42 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
       <p class="text-sm" style="color:var(--fg3)" x-text="fbCategories.length+' টি ক্যাটাগরি'"></p>
       <div class="flex gap-2 flex-wrap"><button x-show="!fbCategories.length" @click="seedDefaultCategories()" class="btn-ghost text-xs"><i class="fa-solid fa-wand-magic-sparkles"></i>ডিফল্ট ৫টি ক্যাটাগরি বসান</button><button @click="openCatModal()" class="btn-primary"><i class="fa-solid fa-plus"></i>নতুন ক্যাটাগরি</button></div>
     </div>
-    <div class="dd-card p-4 mb-5 lp-top" x-effect="if(!lp.loaded&&settings&&settings.profitDefaultN!==undefined){lp.defN=settings.profitDefaultN;lp.defR=settings.profitDefaultR??'';lp.loaded=true}"><div class="flex items-start gap-3 mb-3"><div class="lp-ico"><i class="fa-solid fa-chart-line"></i></div><div><p class="font-bold text-sm" style="color:var(--fg)">সব পণ্যের ডিফল্ট প্রফিট</p><p class="text-xs mt-0.5" style="color:var(--fg3)">ক্যাটাগরি বা সাব-ক্যাটাগরিতে আলাদা রুল না থাকলে এটা ব্যবহার হবে। হিসাব হবে পণ্যের কস্ট (মূল দাম) থেকে।</p></div></div><div class="lp-grid max-w-md"><div><label class="dd-label">নরমাল প্রফিট %</label><input class="dd-input" type="number" step="0.5" x-model.number="lp.defN" placeholder="যেমন 20"/></div><div><label class="dd-label">রিসেলার প্রফিট %</label><input class="dd-input" type="number" step="0.5" x-model.number="lp.defR" placeholder="যেমন 10"/></div></div><div class="flex items-center justify-between gap-3 flex-wrap mt-3"><p class="text-xs" style="color:var(--fg3)" x-text="lpTopHint"></p><button type="button" class="btn-primary" :disabled="lp.busy" @click="lpSaveDefault()"><i class="fa-solid fa-bolt"></i> সেভ ও সব পণ্যে প্রয়োগ</button></div></div>
-<!-- Men's section -->
+    <div class="dd-card p-4 mb-5 lp-top" x-effect="if(!lp.loaded&&settings&&settings.profitDefaultN!==undefined){lp.defN=settings.profitDefaultN;lp.defR=settings.profitDefaultR??'';lp.defM=settings.profitDefaultM??'';lp.loaded=true}"><div class="flex items-start gap-3 mb-3"><div class="lp-ico"><i class="fa-solid fa-chart-line"></i></div><div><p class="font-bold text-sm" style="color:var(--fg)">সব পণ্যের ডিফল্ট প্রফিট</p><p class="text-xs mt-0.5" style="color:var(--fg3)">ক্যাটাগরি বা সাব-ক্যাটাগরিতে আলাদা রুল না থাকলে এটা ব্যবহার হবে। হিসাব হবে পণ্যের কস্ট (মূল দাম) থেকে।</p></div></div><div class="lp-grid max-w-md"><div><label class="dd-label">নরমাল প্রফিট %</label><input class="dd-input" type="number" step="0.5" x-model.number="lp.defN" placeholder="যেমন 20"/></div><div><label class="dd-label">রিসেলার প্রফিট %</label><input class="dd-input" type="number" step="0.5" x-model.number="lp.defR" placeholder="যেমন 10"/></div><div><label class="dd-label">আগের দাম +% (মার্কেট)</label><input class="dd-input" type="number" step="0.5" x-model.number="lp.defM" placeholder="যেমন 10 · ০ = দেখাবে না"/></div></div><div class="flex items-center justify-between gap-3 flex-wrap mt-3"><p class="text-xs" style="color:var(--fg3)" x-text="lpTopHint"></p><button type="button" class="btn-primary" :disabled="lp.busy" @click="lpSaveDefault()"><i class="fa-solid fa-bolt"></i> সেভ ও সব পণ্যে প্রয়োগ</button></div></div>
+<!-- ক্যাটাগরি প্রফিট ম্যানেজার: মূল ক্যাটাগরি → সাব-ক্যাটাগরি → প্রফিট ও প্রয়োগ -->
+    <div class="dd-card p-4 mb-5">
+      <div class="flex items-start gap-3 mb-3"><div class="lp-ico"><i class="fa-solid fa-sitemap"></i></div><div><p class="font-bold text-sm" style="color:var(--fg)">ক্যাটাগরি প্রফিট ম্যানেজার</p><p class="text-xs mt-0.5" style="color:var(--fg3)">মূল ক্যাটাগরিতে ক্লিক করুন — সাব-ক্যাটাগরি খুলবে। প্রতিটির নরমাল ও রিসেলার প্রফিট % এবং “আগের দাম +%” দিয়ে <b>প্রয়োগ করুন</b> চাপলে ওই সাব-ক্যাটাগরির সব পণ্যের দাম একসাথে আপডেট হবে। ▲▼ দিয়ে মূল ক্যাটাগরির সিরিয়াল ঠিক করুন।</p></div></div>
+      <template x-if="!pmMains.length"><p class="text-xs" style="color:var(--fg3)">কোনো মূল ক্যাটাগরি নেই — আগে “নতুন ক্যাটাগরি” দিয়ে মূল ক্যাটাগরি যোগ করুন।</p></template>
+      <template x-for="(m,mi) in pmMains" :key="m.fbKey">
+        <div class="pm-main">
+          <div class="pm-head" :class="pm.open===m.fbKey?'open':''" @click="pmToggle(m)">
+            <div class="pm-ord" @click.stop>
+              <button type="button" :disabled="mi===0" @click="pmMove(m,-1)" title="উপরে সরান"><i class="fa-solid fa-chevron-up"></i></button>
+              <button type="button" :disabled="mi===pmMains.length-1" @click="pmMove(m,1)" title="নিচে সরান"><i class="fa-solid fa-chevron-down"></i></button>
+            </div>
+            <span class="pm-no" x-text="mi+1"></span>
+            <span class="pm-emo" x-text="m.emoji||'📦'"></span>
+            <div class="pm-nm"><b x-text="m.name"></b><small x-text="pmSubs(m).length+' টি সাব-ক্যাটাগরি · '+pmCount(m)+' টি পণ্য'"></small></div>
+            <span class="lp-tag" :class="lpTagCls(m)" x-text="lpLabel(m)"></span>
+            <i class="fa-solid pm-caret" :class="pm.open===m.fbKey?'fa-chevron-up':'fa-chevron-down'"></i>
+          </div>
+          <div class="pm-body" x-show="pm.open===m.fbKey" x-cloak>
+            <template x-for="row in pmRows(m)" :key="row.c.fbKey">
+              <div class="pm-row" :class="row.lvl==='main'?'is-main':''">
+                <div class="pm-rn"><b x-text="row.lvl==='main'?'সব সাব-ক্যাটাগরির ডিফল্ট':row.c.name"></b><small x-text="row.lvl==='main'?'সাব-এর আলাদা রুল না থাকলে এটা ব্যবহার হবে':pmCount(row.c)+' টি পণ্য'"></small></div>
+                <div class="pm-fields">
+                  <label>নরমাল %<input type="number" step="0.5" :value="pmVal(row.c,'n')" @input="pmSet(row.c,'n',$event.target.value)" placeholder="ডিফল্ট"/></label>
+                  <label>রিসেলার %<input type="number" step="0.5" :value="pmVal(row.c,'r')" @input="pmSet(row.c,'r',$event.target.value)" placeholder="ডিফল্ট"/></label>
+                  <label>আগের দাম +%<input type="number" step="0.5" :value="pmVal(row.c,'m')" @input="pmSet(row.c,'m',$event.target.value)" placeholder="০ = নেই"/></label>
+                </div>
+                <p class="pm-ex" x-text="pmExample(row.c)"></p>
+                <button type="button" class="btn-primary text-xs pm-apply" :disabled="pm.busy===row.c.fbKey" @click="pmApply(row.c)"><i class="fa-solid fa-bolt"></i> প্রয়োগ করুন</button>
+              </div>
+            </template>
+          </div>
+        </div>
+      </template>
+    </div>
+    <!-- Men's section -->
     <div class="dd-card p-4 mb-5">
       <p class="font-bold text-sm mb-3 flex items-center gap-2" style="color:var(--fg)"><span class="text-lg">👔</span> পুরুষ (Men's) ক্যাটাগরি</p>
       <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
@@ -4672,7 +4709,7 @@ function Admin(){return{
   wvUp:0,
   iq:{cat:'',newCat:'',rows:[],paste:'',mrp:0,busy:false,msg:'',filter:'',ed:{}},
   gr:{rules:{},saved:{},busy:false,open:''},
-  gp:{saved:null,loaded:false,busy:false,msg:'',normalPct:'',resellPct:''},lp:{defN:'',defR:'',loaded:false,busy:false},
+  gp:{saved:null,loaded:false,busy:false,msg:'',normalPct:'',resellPct:'',marketPct:''},lp:{defN:'',defR:'',defM:'',loaded:false,busy:false},pm:{open:'',busy:'',edit:{}},
   dp:{rs:'',ns:'',loaded:false,busy:false},
   rcfg:{youtubeLink:'',telegramGroup:'',supportTelegram:'',supportNumber:'',supportWhatsapp:'',boostKeys:'',topKeys:'',rechargeEnabled:true,rechargeCommissionPct:1,rechargeMin:10,rechargeMax:5000,rechargeNotice:'',pages:{ecom:{title:'',body:'',btnText:'',btnLink:''},print:{title:'',body:'',btnText:'',btnLink:''},guideline:{title:'',body:'',btnText:'',btnLink:''}},learning:[],faq:[],workVideo:{active:false,url:'',thumb:'',title:'',sub:''},pendingVideo:{active:false,url:'',thumb:'',title:'',sub:''},marketing:{title:'',sub:'',items:[]},...(()=>{const f=(x)=>x;return {contact:{helplines:[],hours:'',offlineMsg:'',email:'',facebookGroup:'',facebookPage:'',messenger:'',instagram:'',tiktok:'',website:'',appLink:''},buttons:[],builtinOverrides:{},announce:{marquee:'',popup:{active:false,title:'',body:'',image:'',btnText:'',btnLink:'',showOnce:true,expiresAtStr:'',expiresAt:0,updatedAt:0}},features:{freelance:true,referral:true,withdraw:true,deposit:true,print:true,ecom:true,recharge:true,maintenanceMsg:''},withdraw:{min:0,max:0,feePct:0,methodsText:'',methods:[],notice:''},deposit:{min:0,methods:[],notice:''},referral:{text:''}}})()},
   svcEditKey:'',svcUploading:false,svcForm:{title:'',cat:'',banner:'',provider:'',unitPrice:'',unitLabel:'Dollar',minQty:1,maxQty:100,details:'',active:true},
@@ -5010,7 +5047,7 @@ async applyAdjust(){
   supInit(){
     if(this._supInit)return;this._supInit=true;
     window.$db.listenIntlCats(c=>{this.sup.intlCats=c.sort((a,b)=>(a.order??99)-(b.order??99));if(this.up&&this.up.intl&&!this.up.intlKey&&this.up._ic)this.up.intlKey=this._intlKeyOf({intlCat:this.up._ic,intlSub:this.up._is})});
-    window.$db.listenIntlConfig(c=>{this.gr.saved=(c&&c.catRules&&typeof c.catRules==='object')?c.catRules:{};this.gr.rules={...this.gr.saved};this.gp.saved=(c&&c.globalProfit&&typeof c.globalProfit==='object')?c.globalProfit:null;if(!this.gp.loaded){this.gp.loaded=true;this.gp.normalPct=this.gp.saved&&this.gp.saved.normalPct!=null?this.gp.saved.normalPct:'';this.gp.resellPct=this.gp.saved&&this.gp.saved.resellPct!=null?this.gp.saved.resellPct:''}if(!this.ic.loaded||!this.ic._dirty)this.icFromCfg(c)});
+    window.$db.listenIntlConfig(c=>{this.gr.saved=(c&&c.catRules&&typeof c.catRules==='object')?c.catRules:{};this.gr.rules={...this.gr.saved};this.gp.saved=(c&&c.globalProfit&&typeof c.globalProfit==='object')?c.globalProfit:null;if(!this.gp.loaded){this.gp.loaded=true;this.gp.normalPct=this.gp.saved&&this.gp.saved.normalPct!=null?this.gp.saved.normalPct:'';this.gp.resellPct=this.gp.saved&&this.gp.saved.resellPct!=null?this.gp.saved.resellPct:'';this.gp.marketPct=this.gp.saved&&this.gp.saved.marketPct!=null?this.gp.saved.marketPct:''}if(!this.ic.loaded||!this.ic._dirty)this.icFromCfg(c)});
     window.$db.listenSupplierQueue(q=>{this.sup.queue=q.sort((a,b)=>(b.at||0)-(a.at||0))});
     this.$watch('fbOrders',()=>{if(!(this.sup.url&&this.sup.token))this.supSyncQueue().catch(()=>{})});this.supLoad();
   },
@@ -5104,16 +5141,16 @@ async applyAdjust(){
   /* ═══ লোকাল ক্যাটাগরি প্রফিট: নরমাল ও রিসেলার % — সাব-ক্যাটাগরি > ক্যাটাগরি > সব পণ্যের ডিফল্ট; হিসাব সবসময় কস্ট (মূল দাম) থেকে, কোনো কম্পাউন্ডিং নেই ═══ */
   lpNum(v){if(v===''||v==null)return null;const n=Number(v);if(isNaN(n)||n<-90||n>500)return undefined;return n},
   lpSetting(k){const v=this.settings&&this.settings[k];return(v==null||v==='')?null:Number(v)},
-  lpRuleOf(c){if(!c)return{n:null,r:null};return{n:(c.profitN==null||c.profitN==='')?null:Number(c.profitN),r:(c.profitR==null||c.profitR==='')?null:Number(c.profitR)}},
+  lpRuleOf(c){if(!c)return{n:null,r:null,m:null};const nb=v=>(v==null||v==='')?null:Number(v);return{n:nb(c.profitN),r:nb(c.profitR),m:nb(c.profitM)}},
   localRuleFor(p,ov){
     const cats=this.fbCategories||[];
     const sub=p.sub?cats.find(c=>c.name===p.sub&&c.parent):null;
     const cat=p.cat?cats.find(c=>c.name===p.cat&&c!==sub):null;
-    const rec=c=>{if(!c)return{n:null,r:null};if(ov&&ov.key&&ov.key===c.fbKey)return{n:ov.n,r:ov.r};return this.lpRuleOf(c)};
-    const dN=ov&&ov.def?ov.def.n:this.lpSetting('profitDefaultN'),dR=ov&&ov.def?ov.def.r:this.lpSetting('profitDefaultR');
+    const rec=c=>{if(!c)return{n:null,r:null,m:null};if(ov&&ov.key&&ov.key===c.fbKey)return{n:ov.n,r:ov.r,m:ov.m};return this.lpRuleOf(c)};
+    const dN=ov&&ov.def?ov.def.n:this.lpSetting('profitDefaultN'),dR=ov&&ov.def?ov.def.r:this.lpSetting('profitDefaultR'),dM=ov&&ov.def?ov.def.m:this.lpSetting('profitDefaultM');
     const a=rec(sub),b=rec(cat);
     const pick=(...xs)=>xs.find(v=>v!==null&&v!==undefined&&!isNaN(v))??null;
-    return{n:pick(a.n,b.n,dN),r:pick(a.r,b.r,dR)}
+    return{n:pick(a.n,b.n,dN),r:pick(a.r,b.r,dR),m:pick(a.m,b.m,dM)}
   },
   lpBuild(ov){
     const upd={},now=new Date().toISOString();let n=0,noCost=0;
@@ -5125,13 +5162,14 @@ async applyAdjust(){
       if(!(base>0)){noCost++;return}
       const price=this.gpCalc(base,rule.n);
       const rp=rule.r===null?price:Math.min(this.gpCalc(base,rule.r),price);
+      const old=rule.m>0?this.gpCalc(price,rule.m):0;
       const pre='products/'+p.fbKey+'/';
-      upd[pre+'price']=price;upd[pre+'resellerPrice']=rp;upd[pre+'marketPrice']=price;upd[pre+'updatedAt']=now;n++;
+      upd[pre+'price']=price;upd[pre+'resellerPrice']=rp;upd[pre+'marketPrice']=price;upd[pre+'oldPrice']=old;upd[pre+'updatedAt']=now;n++;
     });
     return{upd,n,noCost};
   },
   get lpTopHint(){const n=this.lpNum(this.lp.defN),r=this.lpNum(this.lp.defR);if(n===undefined||r===undefined)return'% সংখ্যায় দিন (−90 থেকে 500)';if(n===null)return'নরমাল % দিলে সেটা সব পণ্যে প্রয়োগ হবে';const b=this.lpBuild({def:{n,r}});return b.n+'টি পণ্যে প্রয়োগ হবে'+(b.noCost?' · কস্ট নেই '+b.noCost+'টি (বদলাবে না)':'')},
-  lpLabel(c){const r=this.lpRuleOf(c);if(r.n===null&&r.r===null)return'প্রফিট: ডিফল্ট';return'নরমাল '+(r.n==null?'—':r.n)+'% · রিসেলার '+(r.r==null?'—':r.r)+'%'},
+  lpLabel(c){const r=this.lpRuleOf(c);if(r.n===null&&r.r===null&&r.m===null)return'প্রফিট: ডিফল্ট';return'নরমাল '+(r.n==null?'—':r.n)+'% · রিসেলার '+(r.r==null?'—':r.r)+'%'+(r.m==null?'':' · আগের দাম +'+r.m+'%')},
   lpTagCls(c){const r=this.lpRuleOf(c);return(r.n===null&&r.r===null)?'':'on'},
   get lpModalHint(){const c=this.catModal.editing;if(!c)return'';const n=this.lpNum(this.catModal.form.pN),r=this.lpNum(this.catModal.form.pR);if(n===undefined||r===undefined)return'% সংখ্যায় দিন';const rule=this.localRuleFor({cat:c.name},{key:c.fbKey,n,r});if(rule.n===null)return'রুল নেই — ডিফল্টও সেট নেই। ডিফল্ট দিলে সেটা ব্যবহার হবে';const price=this.gpCalc(1000,rule.n),rp=rule.r===null?price:Math.min(this.gpCalc(1000,rule.r),price);return'উদাহরণ — কস্ট ৳1,000 হলে: নরমাল ৳'+price.toLocaleString()+' · রিসেলার ৳'+rp.toLocaleString()},
   dpNum(v){if(v===''||v==null)return 0;const n=Number(v);return(isFinite(n)&&n>=0&&n<=50)?n:undefined},
@@ -5148,34 +5186,65 @@ async applyAdjust(){
     this.dp.busy=false;
   },
   async lpSaveDefault(){
-    const n=this.lpNum(this.lp.defN),r=this.lpNum(this.lp.defR);
-    if(n===undefined||r===undefined)return this.showToast('% সঠিকভাবে দিন (−90 থেকে 500)','error');
+    const n=this.lpNum(this.lp.defN),r=this.lpNum(this.lp.defR),m=this.lpNum(this.lp.defM);
+    if(n===undefined||r===undefined||m===undefined)return this.showToast('% সঠিকভাবে দিন (−90 থেকে 500)','error');
     if(n===null)return this.showToast('নরমাল প্রফিট % দিন','error');
-    const b=this.lpBuild({def:{n,r}});
+    const b=this.lpBuild({def:{n,r,m}});
     if(!confirm(b.n+'টি পণ্যের দাম বদলাবে (নরমাল '+n+'%, রিসেলার '+(r==null?'—':r+'%')+')'+(b.noCost?'। কস্ট নেই '+b.noCost+'টি পণ্য বদলাবে না।':'। নিশ্চিত?')))return;
     this.lp.busy=true;
     try{
-      await window.$db.multiUpdate({'settings/settings/profitDefaultN':n,'settings/settings/profitDefaultR':r,...b.upd});
+      await window.$db.multiUpdate({'settings/settings/profitDefaultN':n,'settings/settings/profitDefaultR':r,'settings/settings/profitDefaultM':m,...b.upd});
       this.showToast('ডিফল্ট প্রফিট প্রয়োগ হয়েছে ✅ ('+b.n+'টি পণ্য)','success');
     }catch(e){this.showToast('প্রয়োগ ব্যর্থ'+(e&&e.message?' — '+String(e.message).slice(0,80):''),'error')}
     this.lp.busy=false;
   },
   async lpSaveCat(){
     const c=this.catModal.editing;if(!c||!c.fbKey)return this.showToast('আগে ক্যাটাগরি সেভ করুন','error');
-    const n=this.lpNum(this.catModal.form.pN),r=this.lpNum(this.catModal.form.pR);
-    if(n===undefined||r===undefined)return this.showToast('% সঠিকভাবে দিন (−90 থেকে 500)','error');
-    const b=this.lpBuild({key:c.fbKey,n,r});
+    const n=this.lpNum(this.catModal.form.pN),r=this.lpNum(this.catModal.form.pR),m=this.lpNum(this.catModal.form.pM);
+    if(n===undefined||r===undefined||m===undefined)return this.showToast('% সঠিকভাবে দিন (−90 থেকে 500)','error');
+    const b=this.lpBuild({key:c.fbKey,n,r,m});
     if(!confirm('"'+c.name+'" ক্যাটাগরির '+b.n+'টি পণ্যের দাম বদলাবে (নরমাল '+(n==null?'ডিফল্ট':n+'%')+', রিসেলার '+(r==null?'ডিফল্ট':r+'%')+')'+(b.noCost?'। কস্ট নেই '+b.noCost+'টি পণ্য বদলাবে না।':'। নিশ্চিত?')))return;
     this.catModal.saving=true;
     try{
-      await window.$db.multiUpdate({['categories/'+c.fbKey+'/profitN']:n,['categories/'+c.fbKey+'/profitR']:r,...b.upd});
+      await window.$db.multiUpdate({['categories/'+c.fbKey+'/profitN']:n,['categories/'+c.fbKey+'/profitR']:r,['categories/'+c.fbKey+'/profitM']:m,...b.upd});
       this.showToast('প্রফিট সেভ ও প্রয়োগ হয়েছে ✅ ('+b.n+'টি পণ্য)','success');
     }catch(e){this.showToast('সেভ ব্যর্থ'+(e&&e.message?' — '+String(e.message).slice(0,80):''),'error')}
     this.catModal.saving=false;
   },
+  get pmMains(){return (this.fbCategories||[]).filter(c=>c&&c.name&&!c.parent).sort((a,b)=>((a.order??99)-(b.order??99))||String(a.name).localeCompare(String(b.name)))},
+  pmSubs(m){return (this.fbCategories||[]).filter(c=>c&&c.name&&c.parent===m.name).sort((a,b)=>((a.order??99)-(b.order??99))||String(a.name).localeCompare(String(b.name)))},
+  pmRows(m){return [{c:m,lvl:'main'},...this.pmSubs(m).map(c=>({c,lvl:'sub'}))]},
+  pmCount(c){return(this.fbProducts||[]).filter(p=>p&&!p.intl&&(c.parent?p.sub===c.name:p.cat===c.name)).length},
+  pmToggle(m){this.pm.open=this.pm.open===m.fbKey?'':m.fbKey},
+  pmVal(c,k){const e=this.pm.edit[c.fbKey];if(e&&e[k]!==undefined)return e[k];const v=this.lpRuleOf(c)[k];return v==null?'':v},
+  pmSet(c,k,v){const cur=this.pm.edit[c.fbKey]||{};this.pm.edit={...this.pm.edit,[c.fbKey]:{...cur,[k]:v}}},
+  pmDraft(c){const e=this.pm.edit[c.fbKey]||{},s=this.lpRuleOf(c);const g=k=>e[k]!==undefined?this.lpNum(e[k]):s[k];return{n:g('n'),r:g('r'),m:g('m')}},
+  pmExample(c){const d=this.pmDraft(c);if(d.n===undefined||d.r===undefined||d.m===undefined)return'% সংখ্যায় দিন (−90 থেকে 500)';if(d.n===null)return'নরমাল % সেট নেই — মূল ক্যাটাগরি বা ডিফল্ট ব্যবহার হবে';const price=this.gpCalc(1000,d.n),rp=d.r===null?price:Math.min(this.gpCalc(1000,d.r),price),old=d.m>0?this.gpCalc(price,d.m):0;return'উদাহরণ (কস্ট ৳1,000): এখন ৳'+price.toLocaleString()+' · রিসেলার ৳'+rp.toLocaleString()+(old?' · আগে ৳'+old.toLocaleString()+' (কাটা দেখাবে)':' · আগের দাম দেখাবে না')},
+  async pmApply(c){
+    const d=this.pmDraft(c);
+    if(d.n===undefined||d.r===undefined||d.m===undefined)return this.showToast('% সঠিকভাবে দিন (−90 থেকে 500)','error');
+    if(d.n===null)return this.showToast('নরমাল প্রফিট % দিন','error');
+    const b=this.lpBuild({key:c.fbKey,n:d.n,r:d.r,m:d.m});
+    const what=c.parent?'সাব-ক্যাটাগরি "'+c.name+'"':'মূল ক্যাটাগরি "'+c.name+'" (সব সাব-এর ডিফল্ট)';
+    if(!confirm(what+' — '+b.n+'টি পণ্যের দাম বদলাবে: নরমাল '+d.n+'%, রিসেলার '+(d.r==null?'ডিফল্ট':d.r+'%')+', আগের দাম '+(d.m>0?'+'+d.m+'%':'দেখাবে না')+'।'+(b.noCost?' কস্ট নেই '+b.noCost+'টি পণ্য বদলাবে না।':'')+' নিশ্চিত?'))return;
+    this.pm.busy=c.fbKey;
+    try{
+      await window.$db.multiUpdate({['categories/'+c.fbKey+'/profitN']:d.n,['categories/'+c.fbKey+'/profitR']:d.r,['categories/'+c.fbKey+'/profitM']:d.m,...b.upd});
+      const left={...this.pm.edit};delete left[c.fbKey];this.pm.edit=left;
+      this.showToast('প্রফিট প্রয়োগ হয়েছে ✅ ('+b.n+'টি পণ্য)','success');
+    }catch(err){this.showToast('সেভ ব্যর্থ'+(err&&err.message?' — '+String(err.message).slice(0,80):''),'error')}
+    this.pm.busy='';
+  },
+  async pmMove(m,dir){
+    const L=[...this.pmMains];const i=L.findIndex(x=>x.fbKey===m.fbKey),j=i+dir;
+    if(i<0||j<0||j>=L.length)return;
+    [L[i],L[j]]=[L[j],L[i]];
+    const upd={};L.forEach((c,k)=>{upd['categories/'+c.fbKey+'/order']=(k+1)*10});
+    try{await window.$db.multiUpdate(upd)}catch(err){this.showToast('সাজানো ব্যর্থ','error')}
+  },
   gpBase(p){return Number(p.costPrice)||Number(p.source&&p.source.costPrice)||0},
   gpCalc(base,pct){return Math.max(1,Math.round(base*(1+pct/100)))},
-  gpValid(){const a=this.gp.normalPct,b=this.gp.resellPct;if(a===''||b===''||a==null||b==null)return null;const n=Number(a),r=Number(b);if(isNaN(n)||isNaN(r)||n<-90||n>500||r<-90||r>500)return null;return{n,r}},
+  gpValid(){const a=this.gp.normalPct,b=this.gp.resellPct,c=this.gp.marketPct;if(a===''||b===''||a==null||b==null)return null;const n=Number(a),r=Number(b),m=(c===''||c==null)?0:Number(c);if(isNaN(n)||isNaN(r)||isNaN(m)||n<-90||n>500||r<-90||r>500||m<0||m>500)return null;return{n,r,m}},
   get gpStats(){const L=(this.fbProducts||[]).filter(p=>p.intl);return{all:L.length,withCost:L.filter(p=>this.gpBase(p)>0).length}},
   get gpWarn(){const v=this.gpValid();return !!v&&v.r>v.n},
   get gpPreview(){const v=this.gpValid();if(!v)return'নরমাল ও রিসেলার % দিন (−90 থেকে 500 এর মধ্যে)';const n=this.gpCalc(1000,v.n),r=Math.min(this.gpCalc(1000,v.r),n);return'উদাহরণ — কস্ট ৳1,000 হলে: নরমাল ৳'+n.toLocaleString()+' · রিসেলার ৳'+r.toLocaleString()},
@@ -5183,13 +5252,14 @@ async applyAdjust(){
     const v=this.gpValid();if(!v)return this.showToast('নরমাল ও রিসেলার % সঠিকভাবে দিন (−90 থেকে 500)','error');
     const withCost=(this.fbProducts||[]).filter(p=>p.intl&&this.gpBase(p)>0);
     if(!withCost.length)return this.showToast('কস্ট (মূল দাম) আছে এমন কোনো গ্লোবাল পণ্য নেই','error');
-    if(!confirm(withCost.length+'টি গ্লোবাল পণ্যের দাম বদলাবে — নরমাল '+v.n+'%, রিসেলার '+v.r+'% (কস্ট থেকে)। নিশ্চিত?'))return;
+    const catCount=withCost.filter(p=>{const e=this.grEffRule(p);return e.gPct!==null||e.rPct!==null||e.mPct!==null}).length;
+    if(!confirm(withCost.length+'টি গ্লোবাল পণ্যের দাম বদলাবে — ডিফল্ট: নরমাল '+v.n+'%, রিসেলার '+v.r+'% (কস্ট থেকে)'+(catCount?'। '+catCount+'টি পণ্য তাদের ক্যাটাগরির নিজস্ব রুল অনুযায়ী থাকবে':'')+'। নিশ্চিত?'))return;
     this.gp.busy=true;
     try{
       const now=new Date().toISOString(),upd={};
-      withCost.forEach(p=>{const b=this.gpBase(p),price=this.gpCalc(b,v.n),rp=Math.min(this.gpCalc(b,v.r),price),pre='products/'+p.fbKey+'/';
-        upd[pre+'price']=price;upd[pre+'resellerPrice']=rp;upd[pre+'marketPrice']=price;upd[pre+'updatedAt']=now});
-      const saved={normalPct:v.n,resellPct:v.r,updatedAt:Date.now()};
+      withCost.forEach(p=>{const b=this.gpBase(p),e=this.grEffRule(p),nP=e.gPct!==null?e.gPct:v.n,nR=e.rPct!==null?e.rPct:v.r,nM=e.mPct!==null?e.mPct:v.m,price=this.gpCalc(b,nP),rp=Math.min(this.gpCalc(b,nR),price),pre='products/'+p.fbKey+'/';
+        upd[pre+'price']=price;upd[pre+'resellerPrice']=rp;upd[pre+'marketPrice']=price;upd[pre+'oldPrice']=nM>0?this.gpCalc(price,nM):0;upd[pre+'updatedAt']=now});
+      const saved={normalPct:v.n,resellPct:v.r,marketPct:v.m,updatedAt:Date.now()};
       upd['intlConfig/globalProfit']=saved;
       await window.$db.multiUpdate(upd);
       this.gp.saved=saved;this.gp.msg=withCost.length+'টি গ্লোবাল পণ্যে প্রয়োগ হয়েছে ✅';this.showToast(this.gp.msg,'success');
@@ -5263,8 +5333,16 @@ async applyAdjust(){
     const q=String(this.iq.filter||'').trim().toLowerCase();if(q)L=L.filter(p=>String(p.name||'').toLowerCase().includes(q));
     return L.slice().sort((a,b)=>(Number(b.timestamp)||0)-(Number(a.timestamp)||0)).slice(0,100)},
   // ══ গ্লোবাল ক্যাটাগরি রুল: প্রফিট % (গ্লোবাল সাইট / রিসেলিং সাইট) + ডেলিভারি চার্জ ══
-  grRule(c){const r=(this.gr.rules||{})[c.fbKey]||{};return{gPct:r.gPct??'',rPct:r.rPct??'',gMode:r.gMode||'default',gFee:r.gFee??'',rMode:r.rMode||'default',rFee:r.rFee??''}},
+  grRule(c){const r=(this.gr.rules||{})[c.fbKey]||{};return{gPct:r.gPct??'',rPct:r.rPct??'',mPct:r.mPct??'',gMode:r.gMode||'default',gFee:r.gFee??'',rMode:r.rMode||'default',rFee:r.rFee??''}},
   grSet(c,k,v){const cur=this.grRule(c);this.gr.rules={...(this.gr.rules||{}),[c.fbKey]:{...cur,[k]:v}}},
+  grEffRule(p){
+    const cats=this.sup.intlCats||[];
+    const subC=p.intlSub?cats.find(x=>x.name===p.intlSub&&x.parent):null;
+    const mainC=subC?cats.find(x=>x.fbKey===subC.parent):(p.intlCat?cats.find(x=>x.name===p.intlCat&&!x.parent):null);
+    const rs=c=>c?this._grClean(this.grRule(c)):{gPct:null,rPct:null,mPct:null};
+    const a=rs(subC),b=rs(mainC),pick=k=>(a[k]!==null&&a[k]!==undefined)?a[k]:b[k];
+    return{gPct:pick('gPct'),rPct:pick('rPct'),mPct:pick('mPct')};
+  },
   grNames(c){const subs=this.sup.intlCats.filter(x=>x.parent===c.fbKey).map(x=>x.name);return c.parent?{own:true,names:new Set([c.name])}:{own:false,names:new Set([c.name,...subs]),subs:new Set(subs)}},
   grProds(c){const t=this.grNames(c);return this.fbProducts.filter(p=>p.intl&&(c.parent?(p.intlSub===c.name||(!p.intlSub&&p.intlCat===c.name)):(t.names.has(p.intlCat)||t.names.has(p.intlSub))))},
   grCounts(c){const L=this.grProds(c);return{all:L.length,cost:L.filter(p=>Number(p.costPrice)>0).length}},
@@ -5273,7 +5351,7 @@ async applyAdjust(){
   grDelTxt(d){if(!d||!d.mode||d.mode==='default')return 'দেশ অনুযায়ী';if(d.mode==='free')return 'ফ্রি';if(d.mode==='fixed')return '৳'+(Number(d.fee)||0).toLocaleString();if(d.mode==='confirm')return 'WhatsApp';return 'দেশ অনুযায়ী'},
   grNewPrices(p,r){const cost=Number(p.costPrice)||0;if(!(cost>0))return{nP:null,nR:null};const nP=r.gPct!==null?Math.max(1,Math.round(cost*(1+r.gPct/100))):(Number(p.price)||0);const nR=r.rPct!==null?Math.min(Math.max(1,Math.round(cost*(1+r.rPct/100))),nP||Infinity):(Number(p.resellerPrice)||0);return{nP,nR}},
   grRowsFor(c){const r=this._grClean(this.grRule(c));return this.grProds(c).slice(0,300).map(p=>({id:p.fbKey,name:p.name||'(নাম নেই)',img:(p.images&&p.images[0])||p.img||'',cost:Number(p.costPrice)||0,price:Number(p.price)||0,resell:Number(p.resellerPrice)||0,nd:this.grDelTxt(p.delivery),rd:this.grDelTxt(p.resellerDelivery),...this.grNewPrices(p,r)}))},
-  _grClean(r){const n=v=>(v===''||v===null||v===undefined||isNaN(Number(v)))?null:Math.max(0,Number(v));return{gPct:n(r.gPct),rPct:n(r.rPct),gMode:r.gMode||'default',gFee:n(r.gFee),rMode:r.rMode||'default',rFee:n(r.rFee)}},
+  _grClean(r){const n=v=>(v===''||v===null||v===undefined||isNaN(Number(v)))?null:Math.max(0,Number(v));return{gPct:n(r.gPct),rPct:n(r.rPct),mPct:n(r.mPct),gMode:r.gMode||'default',gFee:n(r.gFee),rMode:r.rMode||'default',rFee:n(r.rFee)}},
   _grDel(mode,fee){if(mode==='free')return{mode:'free'};if(mode==='fixed'&&fee!==null)return{mode:'fixed',fee:Math.round(fee)};return null},
   async grSave(c){const r=this._grClean(this.grRule(c));const o={};Object.keys(r).forEach(k=>{if(r[k]!==null)o[k]=r[k]});
     try{await window.$db.multiUpdate({['intlConfig/catRules/'+c.fbKey]:Object.keys(o).length?o:null});this.showToast('রুল সেভ ✅','success')}catch(e){this.showToast('সেভ ব্যর্থ — Firebase রুলসে intlConfig/catRules লেখার অনুমতি আছে কি?','error')}},
@@ -5287,7 +5365,8 @@ async applyAdjust(){
       const cost=Number(p.costPrice)||0;
       if(cost>0){let price=Number(p.price)||0;
         if(r.gPct!==null){price=Math.max(1,Math.round(cost*(1+r.gPct/100)));upd[b+'price']=price}
-        if(r.rPct!==null){const rp=Math.min(Math.max(1,Math.round(cost*(1+r.rPct/100))),price||Infinity);upd[b+'resellerPrice']=rp;upd[b+'resellEnabled']=true;upd[b+'marketPrice']=price}}
+        if(r.rPct!==null){const rp=Math.min(Math.max(1,Math.round(cost*(1+r.rPct/100))),price||Infinity);upd[b+'resellerPrice']=rp;upd[b+'resellEnabled']=true;upd[b+'marketPrice']=price}
+        if(r.mPct!==null)upd[b+'oldPrice']=r.mPct>0?Math.round(price*(1+r.mPct/100)):0}
       upd[b+'updatedAt']=new Date().toISOString()});
     this.gr.busy=true;try{await window.$db.multiUpdate(upd);this.showToast(L.length+'টি পণ্যে প্রয়োগ হয়েছে ✅','success')}catch(e){this.showToast('প্রয়োগ ব্যর্থ','error')}this.gr.busy=false},
   async grMigrate(c){const r=this._grClean(this.grRule(c)),g=r.gPct===null?0:r.gPct,L=this.grProds(c).filter(p=>!(Number(p.costPrice)>0)&&Number(p.price)>0);
@@ -5624,8 +5703,8 @@ async applyAdjust(){
 
   // ══════════ CATEGORY ══════════
   openCatModal(cat){
-    if(cat){this.catModal.editing=cat;this.catModal.form={name:cat.name||'',emoji:cat.emoji||'',img:cat.img||'',gender:cat.gender||'both',parent:cat.parent||'',section:cat.section||cat.sectionId||'',pN:cat.profitN??'',pR:cat.profitR??''};}
-    else{this.catModal.editing=null;this.catModal.form={name:'',emoji:'',img:'',gender:this.catModal.form.gender||'both',parent:'',section:'',pN:'',pR:''};}
+    if(cat){this.catModal.editing=cat;this.catModal.form={name:cat.name||'',emoji:cat.emoji||'',img:cat.img||'',gender:cat.gender||'both',parent:cat.parent||'',section:cat.section||cat.sectionId||'',pN:cat.profitN??'',pR:cat.profitR??'',pM:cat.profitM??''};}
+    else{this.catModal.editing=null;this.catModal.form={name:'',emoji:'',img:'',gender:this.catModal.form.gender||'both',parent:'',section:'',pN:'',pR:'',pM:''};}
     this.catModal.uploadPct=0;this.catModal.open=true;
   },
   // ছবি আপলোড: Cloudinary কনফিগার থাকলে সেটা (Spark-এ নির্ভরযোগ্য), না থাকলে Firebase Storage; ব্যর্থ হলে স্পষ্ট বার্তা (base64 ডাটাবেসে রাখা হয় না)
