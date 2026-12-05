@@ -41,7 +41,7 @@ tailwind.config={
 <script type="module">
 import{initializeApp,deleteApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import{getDatabase,ref,push,set as _set,get as _get,onValue as _ov,update as _upd,remove as _rm,runTransaction,query,orderByChild,equalTo}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,createUserWithEmailAndPassword,sendPasswordResetEmail}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,createUserWithEmailAndPassword,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,signInWithRedirect}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import{getStorage,ref as sRef,uploadBytesResumable,getDownloadURL}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 const cfg={
   apiKey:"AIzaSyCQVlbjApQYtyc86ZTVPsBjOZ3J-RHv_vI",
@@ -128,11 +128,24 @@ const onValue=(r,cb,a3,a4)=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)_live.forEach(rc=>{if(!rc.dead&&!rc.sdk&&rc.fetch)rc.fetch(false)})});
 (function(){const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:99999;background:#0F0D0A;display:flex;align-items:center;justify-content:center;padding:20px;font-family:Hind Siliguri,sans-serif';
 const inp='width:100%;padding:11px 12px;margin-bottom:10px;border:1.5px solid #ddd;border-radius:9px;font-size:14px;box-sizing:border-box';
-ov.innerHTML='<div style="width:100%;max-width:340px;background:#fff;border-radius:14px;padding:24px"><h2 style="margin:0 0 4px;font-size:20px">অ্যাডমিন লগইন</h2><p style="margin:0 0 16px;font-size:12px;color:#777">শুধু অনুমোদিত অ্যাডমিন</p><input id="al-e" type="email" placeholder="ইমেইল" style="'+inp+'"><input id="al-p" type="password" placeholder="পাসওয়ার্ড" style="'+inp+'"><button id="al-b" style="width:100%;padding:12px;border:0;border-radius:9px;background:#E8320A;color:#fff;font-weight:700;font-size:14px;cursor:pointer">লগইন</button><p id="al-m" style="color:#c00;font-size:12px;margin:10px 0 0"></p></div>';
+ov.innerHTML='<div style="width:100%;max-width:340px;background:#fff;border-radius:14px;padding:24px"><h2 style="margin:0 0 4px;font-size:20px">অ্যাডমিন লগইন</h2><p style="margin:0 0 16px;font-size:12px;color:#777">শুধু অনুমোদিত অ্যাডমিন</p><input id="al-e" type="email" placeholder="ইমেইল" style="'+inp+'"><input id="al-p" type="password" placeholder="পাসওয়ার্ড" style="'+inp+'"><button id="al-b" style="width:100%;padding:12px;border:0;border-radius:9px;background:#E8320A;color:#fff;font-weight:700;font-size:14px;cursor:pointer">লগইন</button><p id="al-m" style="color:#c00;font-size:12px;margin:10px 0 0"></p><div id="al-uid" style="display:none;margin-top:12px;padding:10px;border:1.5px dashed #E8320A;border-radius:9px;font-size:12px;color:#333"><div style="margin-bottom:6px">আপনার UID (এটি অ্যাডমিনকে দিন):</div><code id="al-uidc" style="display:block;word-break:break-all;font-size:12px;margin-bottom:8px;user-select:all"></code><button id="al-cp" type="button" style="padding:7px 12px;border:0;border-radius:8px;background:#0F0D0A;color:#fff;font-size:12px;cursor:pointer">UID কপি করুন</button></div></div>';
+ov.querySelector('#al-b').insertAdjacentHTML('afterend','<div style="display:flex;align-items:center;gap:8px;margin:14px 0 10px;color:#999;font-size:11px"><span style="flex:1;height:1px;background:#e5e5e5"></span>অথবা<span style="flex:1;height:1px;background:#e5e5e5"></span></div><button id="al-g" type="button" style="width:100%;padding:11px;border:1.5px solid #ddd;border-radius:9px;background:#fff;color:#222;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px"><b style="color:#4285F4;font-size:17px">G</b>Google দিয়ে লগইন</button>');
 const lo=document.createElement('button');lo.textContent='লগআউট';lo.style.cssText='position:fixed;right:10px;bottom:10px;z-index:9999;padding:6px 12px;border:0;border-radius:99px;background:#0F0D0A;color:#fff;font-size:11px;cursor:pointer;opacity:.7;display:none';lo.onclick=()=>signOut(auth);
 document.body.appendChild(ov);document.body.appendChild(lo);
-const go=()=>{const m=ov.querySelector('#al-m');m.textContent='';signInWithEmailAndPassword(auth,ov.querySelector('#al-e').value.trim(),ov.querySelector('#al-p').value).catch(()=>{m.textContent='ইমেইল বা পাসওয়ার্ড ভুল!'})};
+const go=()=>{const m=ov.querySelector('#al-m');m.textContent='';ov.querySelector('#al-uid').style.display='none';signInWithEmailAndPassword(auth,ov.querySelector('#al-e').value.trim(),ov.querySelector('#al-p').value).catch(()=>{m.textContent='ইমেইল বা পাসওয়ার্ড ভুল!'})};
 ov.querySelector('#al-b').onclick=go;ov.querySelector('#al-p').onkeydown=e=>{if(e.key==='Enter')go()};
+/* Google দিয়ে লগইন — স্টাফ/সিইও নিজের জিমেইল দিয়ে ঢুকবে, আলাদা পাসওয়ার্ড লাগবে না */
+const gProv=new GoogleAuthProvider();gProv.setCustomParameters({prompt:'select_account'});
+const gog=async()=>{const m=ov.querySelector('#al-m');m.textContent='';ov.querySelector('#al-uid').style.display='none';
+  try{await signInWithPopup(auth,gProv)}catch(e){const c=String(e&&e.code||'');
+    if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment'){try{await signInWithRedirect(auth,gProv)}catch(e2){m.textContent='Google লগইন শুরু হয়নি ('+String(e2&&e2.code||'')+')'}}
+    else if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'){}
+    else if(c==='auth/account-exists-with-different-credential')m.textContent='এই জিমেইল আগে থেকেই পাসওয়ার্ড দিয়ে তৈরি করা আছে — Firebase Console → Authentication → Users থেকে এই ইউজারটি মুছে আবার Google দিয়ে লগইন করুন';
+    else if(c==='auth/unauthorized-domain')m.textContent='এই ডোমেইন ('+location.hostname+') Firebase-এ অনুমোদিত নয় — Authentication → Settings → Authorized domains-এ যোগ করুন';
+    else if(c==='auth/operation-not-allowed')m.textContent='Google লগইন চালু নেই — Firebase Console → Authentication → Sign-in method → Google চালু করুন';
+    else m.textContent='Google লগইন ব্যর্থ ('+(c||(e&&e.message)||'')+')'}};
+ov.querySelector('#al-g').onclick=gog;
+ov.querySelector('#al-cp').onclick=()=>{const t=ov.querySelector('#al-uidc').textContent,b=ov.querySelector('#al-cp');try{navigator.clipboard.writeText(t)}catch(e){};b.textContent='কপি হয়েছে ✅';setTimeout(()=>{b.textContent='UID কপি করুন'},1500)};
 const ADMIN_EMAIL='omor.faruk.sojol.2@gmail.com';
 window.$staff=null;let _seq=0,_unsub=null;
 const _chg=()=>{try{window.dispatchEvent(new Event('dd-staff-change'))}catch(e){}};
@@ -147,7 +160,7 @@ onAuthStateChanged(auth,async u=>{
   /* অ্যাডমিন নয় — স্টাফ রেকর্ড (staff/<uid>) আছে ও চালু থাকলে ঢুকতে দেওয়া হয়, নইলে আগের মতোই বের করে দেওয়া হয় */
   let rec=null,rErr=null;try{rec=(await get(ref(db,'staff/'+u.uid))).val()}catch(e){rErr=e}
   if(my!==_seq)return;
-  if(!_ok(rec)){const m=ov.querySelector('#al-m');if(m)m.textContent=rErr?'স্টাফ রেকর্ড পড়া যাচ্ছে না — Firebase-এ নতুন রুলস Publish হয়েছে কিনা দেখুন':(!rec?'এই জিমেইল এখনো স্টাফ হিসেবে যোগ হয়নি — অ্যাডমিনে টিম ট্যাব → সিইও প্রিসেট → স্টাফ তৈরি করুন':'এই অ্যাকাউন্টের অ্যাক্সেস চালু নেই — টিম ট্যাবে অ্যাক্সেস চালু করুন');window.$staff=null;signOut(auth);return}
+  if(!_ok(rec)){const m=ov.querySelector('#al-m');if(m)m.textContent=rErr?'স্টাফ রেকর্ড পড়া যাচ্ছে না — Firebase-এ নতুন রুলস Publish হয়েছে কিনা দেখুন':(!rec?'এই Google অ্যাকাউন্ট এখনো স্টাফ হিসেবে যোগ হয়নি — নিচের UID টি অ্যাডমিনকে দিন, অ্যাডমিন টিম ট্যাবে যোগ করবেন':'এই অ্যাকাউন্টের অ্যাক্সেস চালু নেই — টিম ট্যাবে অ্যাক্সেস চালু করুন');if(!rec&&!rErr){const ub=ov.querySelector('#al-uid');if(ub){ub.style.display='block';ov.querySelector('#al-uidc').textContent=u.uid}}window.$staff=null;signOut(auth);return}
   window.$staff={uid:u.uid,email:u.email||'',name:rec.name||'',perms:rec.perms};
   _show(true);_chg();
   _unsub=onValue(ref(db,'staff/'+u.uid),sn=>{   /* অ্যাডমিন অনুমতি বদলালে/বন্ধ করলে সাথে সাথে কার্যকর */
@@ -484,6 +497,7 @@ select.dd-input{appearance:none;-webkit-appearance:none;cursor:pointer}
 .lp-top .lp-ico{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--accentL);color:var(--accent);font-size:16px}.lp-box{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:14px}.lp-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:800;color:var(--fg)}.lp-h i{color:var(--accent)}.lp-sub{font-size:11px;font-weight:600;color:var(--fg3)}.lp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lp-note{font-size:11px;color:var(--fg3);margin-top:8px;line-height:1.5}.lp-tag{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;background:var(--bg2);color:var(--fg3);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.lp-tag.on{background:var(--accentL);color:var(--accent)}
 </style>
 <style>.pm-main{border:1px solid var(--border);border-radius:14px;margin-bottom:10px;background:var(--card);overflow:hidden}.pm-head{display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer;flex-wrap:wrap}.pm-head.open{background:var(--bg2)}.pm-ord{display:flex;flex-direction:column;gap:3px}.pm-ord button{width:26px;height:20px;border:none;border-radius:6px;background:var(--bg3);color:var(--fg2);cursor:pointer;font-size:10px;display:flex;align-items:center;justify-content:center}.pm-ord button:disabled{opacity:.35;cursor:default}.pm-no{font:700 12px monospace;color:var(--fg3);min-width:16px;text-align:center}.pm-emo{font-size:20px;line-height:1}.pm-nm{flex:1;min-width:150px;display:flex;flex-direction:column;gap:2px}.pm-nm b{font-size:14px;color:var(--fg)}.pm-nm small{font-size:11px;color:var(--fg3)}.pm-caret{color:var(--fg3);font-size:12px}.pm-body{border-top:1px solid var(--border);padding:8px}.pm-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px;border-radius:12px;background:var(--bg2);margin-bottom:6px}.pm-row.is-main{background:var(--accentL)}.pm-rn{flex:1 1 160px;min-width:0;display:flex;flex-direction:column;gap:2px}.pm-rn b{font-size:13px;color:var(--fg)}.pm-rn small{font-size:11px;color:var(--fg3)}.pm-fields{display:flex;gap:8px;flex-wrap:wrap}.pm-fields label{display:flex;flex-direction:column;gap:3px;width:96px;font-size:10.5px;font-weight:700;color:var(--fg3)}.pm-fields input{width:100%;padding:7px 8px;border:1.5px solid var(--border);border-radius:9px;background:var(--card);color:var(--fg);font-size:13px;box-sizing:border-box}.pm-ex{flex:1 1 100%;margin:0;font-size:11.5px;color:var(--fg2)}.pm-apply{margin-left:auto}@media(max-width:480px){.pm-fields label{width:calc(33.33% - 6px);flex:1}}</style>
+<style>.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;width:100%}.cat-grid>.dd-card{padding:10px 8px!important;display:flex;flex-direction:column;align-items:center;min-width:0}.cat-grid .cat-circle-admin{width:60px;height:60px;margin:0 auto 6px}.cat-grid .cat-icon-admin{font-size:22px}.cat-grid .cat-circle-admin:hover{transform:none}.cat-tb{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}</style>
 <style>.szc{padding:6px 12px;border-radius:99px;border:1.5px solid var(--border);background:var(--card);color:var(--fg);font:600 12px inherit;cursor:pointer}.szc.on{background:var(--accent);border-color:var(--accent);color:#fff}.paycard{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg2)}.paylogo{width:54px;height:54px;border-radius:12px;background:var(--card);border:1px solid var(--border);display:grid;place-items:center;flex:none;overflow:hidden;font-weight:800;color:var(--fg3)}.paylogo img{max-width:100%;max-height:100%;object-fit:contain}</style>
 
 <style id="dd-admin-fix">
@@ -1263,11 +1277,12 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
   <div x-show="activeTab==='team'&&!staff" x-cloak class="animate-fade-in">
     <div class="dd-card p-4 mb-4 space-y-3">
       <p class="font-bold text-sm"><i class="fa-solid fa-user-plus mr-2" style="color:var(--accent)"></i>নতুন স্টাফ যোগ করুন</p>
-      <p class="text-xs" style="color:var(--fg3)">জিমেইল ও পাসওয়ার্ড দিয়ে অ্যাকাউন্ট তৈরি হবে। স্টাফ এই একই অ্যাডমিন লিংকে সেই জিমেইল-পাসওয়ার্ড দিয়ে ঢুকবে এবং শুধু আপনার দেওয়া অ্যাক্সেসগুলোই দেখতে পাবে।</p>
+      <p class="text-xs" style="color:var(--fg3)">স্টাফ লগইন স্ক্রিনে "Google দিয়ে লগইন" করলে তার UID দেখাবে। সেই UID এখানে দিয়ে অ্যাক্সেস দিন — তখন তাকে আলাদা পাসওয়ার্ড দিতে হবে না। UID ছাড়া জিমেইল ও পাসওয়ার্ড দিয়েও অ্যাকাউন্ট তৈরি করা যায়। শুধু আপনার দেওয়া অ্যাক্সেসগুলোই স্টাফ দেখতে পাবে।</p>
       <div class="grid sm:grid-cols-3 gap-3">
         <input class="dd-input" x-model="team.form.name" placeholder="নাম"/>
         <input class="dd-input" type="email" x-model="team.form.email" placeholder="জিমেইল / ইমেইল"/>
-        <input class="dd-input" :type="team.showPw?'text':'password'" x-model="team.form.pw" placeholder="পাসওয়ার্ড (কমপক্ষে ৬)" autocomplete="new-password"/>
+        <input class="dd-input" :type="team.showPw?'text':'password'" x-model="team.form.pw" placeholder="পাসওয়ার্ড (UID না দিলে, কমপক্ষে ৬)" autocomplete="new-password"/>
+        <input class="dd-input sm:col-span-3" x-model="team.form.uid" placeholder="UID — স্টাফ Google দিয়ে লগইন করলে স্ক্রিনে যে UID দেখায় সেটা দিন (দিলে পাসওয়ার্ড লাগবে না)" autocomplete="off"/>
       </div>
       <label class="text-xs flex items-center gap-1" style="color:var(--fg3)"><input type="checkbox" x-model="team.showPw"/> পাসওয়ার্ড দেখান</label>
       <div class="grid sm:grid-cols-2 gap-2">
@@ -2505,10 +2520,11 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
         </div>
       </template>
     </div>
+    <div class="cat-tb"><p class="text-sm font-bold" style="color:var(--fg)">সব ক্যাটাগরি <span class="font-mono" style="color:var(--fg3)" x-text="'('+fbCategories.length+')'"></span></p><button type="button" class="btn-primary text-xs" @click="catModal.form.gender='both';openCatModal()"><i class="fa-solid fa-plus"></i> নতুন ক্যাটাগরি যোগ</button></div>
     <!-- Men's section -->
     <div class="dd-card p-4 mb-5">
       <p class="font-bold text-sm mb-3 flex items-center gap-2" style="color:var(--fg)"><span class="text-lg">👔</span> পুরুষ (Men's) ক্যাটাগরি</p>
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+      <div class="cat-grid">
         <template x-for="c in menCategories" :key="c.fbKey">
           <div class="dd-card p-3 text-center group relative">
             <div class="cat-circle-admin mx-auto mb-2" @click="openCatModal(c)">
@@ -2530,7 +2546,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
     <!-- Women's section -->
     <div class="dd-card p-4 mb-5">
       <p class="font-bold text-sm mb-3 flex items-center gap-2" style="color:var(--fg)"><span class="text-lg">👗</span> মহিলা (Women's) ক্যাটাগরি</p>
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+      <div class="cat-grid">
         <template x-for="c in womenCategories" :key="c.fbKey">
           <div class="dd-card p-3 text-center group relative">
             <div class="cat-circle-admin mx-auto mb-2" @click="openCatModal(c)">
@@ -2552,7 +2568,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
     <!-- Kids section -->
     <div class="dd-card p-4 mb-5">
       <p class="font-bold text-sm mb-3 flex items-center gap-2" style="color:var(--fg)"><span class="text-lg">👶</span> বাচ্চাদের (Kids) ক্যাটাগরি</p>
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+      <div class="cat-grid">
         <template x-for="c in kidsCategories" :key="c.fbKey">
           <div class="dd-card p-3 text-center group relative">
             <div class="cat-circle-admin mx-auto mb-2" @click="openCatModal(c)">
@@ -2574,7 +2590,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
     <!-- Both/General -->
     <div class="dd-card p-4 mb-5" x-show="bothCategories.length>0">
       <p class="font-bold text-sm mb-3 flex items-center gap-2" style="color:var(--fg)"><span class="text-lg">🛍️</span> সাধারণ ক্যাটাগরি</p>
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+      <div class="cat-grid">
         <template x-for="c in bothCategories" :key="c.fbKey">
           <div class="dd-card p-3 text-center group relative">
             <div class="cat-circle-admin mx-auto mb-2" @click="openCatModal(c)">
@@ -5517,15 +5533,17 @@ async applyAdjust(){
     const email=(f.email||'').trim().toLowerCase(),name=(f.name||'').trim();
     if(!name)return T.err='নাম লিখুন';
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return T.err='সঠিক জিমেইল/ইমেইল দিন';
-    if((f.pw||'').length<6)return T.err='পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন';
+    const uidIn=(f.uid||'').trim();
+    if(uidIn&&!/^[A-Za-z0-9_-]{20,}$/.test(uidIn))return T.err='UID সঠিক নয় — লগইন স্ক্রিনের UID হুবহু কপি করে দিন';
+    if(!uidIn&&(f.pw||'').length<6)return T.err='UID দিন, অথবা পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন';
     const perms={};this.staffPerms.forEach(x=>{if(f.perms[x.k])perms[x.k]=true});
     if(!Object.keys(perms).length)return T.err='কমপক্ষে একটি অ্যাক্সেস বেছে নিন';
     T.busy=true;let uid=null;
     try{
-      uid=await window.$createStaffAuth(email,f.pw);
+      uid=uidIn||await window.$createStaffAuth(email,f.pw);
       await window.$db.saveStaff(uid,{name,email,perms,active:true,createdAt:Date.now()});
       this.showToast('স্টাফ অ্যাকাউন্ট তৈরি হয়েছে ✅','success');
-      T.form={name:'',email:'',pw:'',perms:{}};T.orphan=null;
+      T.form={name:'',email:'',pw:'',uid:'',perms:{}};T.orphan=null;
     }catch(e){
       const c=String(e&&e.code||'');
       if(uid){T.orphan={uid,name,email,perms};T.err='অ্যাকাউন্ট তৈরি হয়েছে কিন্তু অ্যাক্সেস সেভ হয়নি (রুলস আপডেট করেছেন?) — নিচের "আবার সেভ" চাপুন';}
@@ -5539,7 +5557,7 @@ async applyAdjust(){
   },
   async teamRetryOrphan(){
     const o=this.team.orphan;if(!o)return;
-    try{await window.$db.saveStaff(o.uid,{name:o.name,email:o.email,perms:o.perms,active:true,createdAt:Date.now()});this.team.orphan=null;this.team.err='';this.team.form={name:'',email:'',pw:'',perms:{}};this.showToast('সেভ হয়েছে ✅','success')}
+    try{await window.$db.saveStaff(o.uid,{name:o.name,email:o.email,perms:o.perms,active:true,createdAt:Date.now()});this.team.orphan=null;this.team.err='';this.team.form={name:'',email:'',pw:'',uid:'',perms:{}};this.showToast('সেভ হয়েছে ✅','success')}
     catch(e){this.showToast('এখনও সেভ হচ্ছে না — রুলস Publish করেছেন কি না দেখুন','error')}
   },
   async teamSavePerms(m){
