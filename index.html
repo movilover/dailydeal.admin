@@ -645,6 +645,30 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
       <p x-show="mig.fails.length>40" class="text-xs" style="color:var(--fg3)">প্রথম ৪০টি দেখানো হচ্ছে — পুরোটা CSV-তে।</p></div>
   </div>
 </div>
+<div x-show="vm.open" x-cloak class="modal-overlay" @click.self="vm.open=false">
+  <div class="dd-card p-4" style="max-width:720px;width:94%;margin:auto;max-height:90vh;display:flex;flex-direction:column">
+    <div class="flex items-center justify-between mb-2 flex-wrap gap-2"><p class="font-bold" style="font-size:17px;color:var(--fg)"><i class="fa-solid fa-circle-play mr-1" style="color:#DC2626"></i>পণ্যের ভিডিও লিংক</p><button @click="vm.open=false" class="btn-ghost text-xs">বন্ধ</button></div>
+    <p class="text-xs mb-3" style="color:var(--fg3)">ইউটিউব লিংক বসান (youtube.com বা youtu.be)। খালি রাখলে ভিডিও থাকবে না। রিসেলার সাইটের "ভিডিও সার্চ" ট্যাবে শুধু ভিডিওযুক্ত পণ্য দেখাবে।</p>
+    <p class="text-xs mb-3 font-mono" style="color:var(--fg3)" x-text="'ভিডিও নেই: '+fbProducts.filter(p=>!vmHas(p)).length+' · ভিডিও আছে: '+fbProducts.filter(p=>vmHas(p)).length+' · অসংরক্ষিত পরিবর্তন: '+vmDirtyKeys.length"></p>
+    <div class="flex gap-2 mb-3 flex-wrap">
+      <div class="relative flex-1" style="min-width:160px"><i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-xs" style="color:var(--fg3)"></i><input x-model="vm.q" class="dd-input pl-9" placeholder="পণ্য খুঁজুন..."/></div>
+      <div class="sel-wrap" style="min-width:150px"><select x-model="vm.f" class="dd-input"><option value="none">ভিডিও নেই</option><option value="ok">ভিডিও আছে</option><option value="all">সব পণ্য</option></select></div>
+    </div>
+    <div class="flex-1 overflow-y-auto" style="max-height:55vh;overscroll-behavior:contain">
+      <template x-for="p in vmList" :key="p.fbKey">
+        <div class="flex items-center gap-2 py-2" style="border-bottom:1px solid var(--bg2)">
+          <div class="w-10 h-10 rounded-lg flex-shrink-0 overflow-hidden" style="background:var(--bg2)"><img :src="p.img||''" x-show="p.img" class="w-full h-full object-cover" alt=""/></div>
+          <div class="flex-1 min-w-0"><p class="text-sm font-bold truncate" x-text="p.name"></p><p class="text-xs truncate" style="color:var(--fg3)" x-text="(p.cat||'')+(p.sub?' › '+p.sub:'')"></p></div>
+          <input class="dd-input" style="width:min(240px,42vw);font-size:12px;padding:6px 10px" placeholder="https://youtu.be/..." :value="vmVal(p)" @input="vmSet(p,$event.target.value)" :style="vmState(p)==='bad'?'border-color:#DC2626':''"/>
+        </div>
+      </template>
+      <p x-show="vmList.length===0" class="text-sm text-center py-6" style="color:var(--fg3)">কোনো পণ্য নেই</p>
+      <p x-show="vmAll.length>vmList.length" class="text-xs text-center py-2" style="color:var(--fg3)">প্রথম ৩০০টি দেখানো হচ্ছে — সার্চ করে খুঁজুন</p>
+    </div>
+    <p class="text-xs mt-2" x-show="vm.msg" style="color:var(--fg2)" x-text="vm.msg"></p>
+    <div class="flex gap-2 mt-3"><button @click="vm.open=false" class="btn-ghost flex-1" style="justify-content:center">বাতিল</button><button @click="vmSave()" :disabled="vm.busy||vmDirtyKeys.length===0" class="btn-primary flex-1" style="justify-content:center"><i class="fa-solid fa-floppy-disk"></i><span x-text="vm.busy?'সেভ হচ্ছে...':'সেভ করুন ('+vmDirtyKeys.length+')'"></span></button></div>
+  </div>
+</div>
 <div x-show="hc.open" x-cloak class="modal-overlay" @click.self="hc.open=false">
   <div class="dd-card p-4" style="max-width:660px;width:94%;margin:auto;max-height:90vh;overflow-y:auto;overscroll-behavior:contain">
     <div class="flex items-center justify-between mb-3"><p class="font-bold" style="font-size:17px;color:var(--fg)"><i class="fa-solid fa-stethoscope mr-1" style="color:var(--accent)"></i>পণ্য ডাটা চেক ও মেরামত</p><button @click="hc.open=false" class="btn-ghost text-xs">বন্ধ</button></div>
@@ -2421,7 +2445,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
   <div x-show="activeTab==='products'" class="animate-fade-in">
     <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
       <p class="text-sm" style="color:var(--fg3)" x-text="fbProducts.length+' টি পণ্য'"></p>
-      <div class="flex gap-2 flex-wrap"><button x-show="!staff" @click="bk.open=true;bkLoadIdx()" class="btn-ghost text-xs"><i class="fa-solid fa-shield-halved"></i>ব্যাকআপ</button><button @click="hc.open=true" class="btn-ghost text-xs"><i class="fa-solid fa-stethoscope"></i>ডাটা চেক<span x-show="hcOrphans.length>0" class="px-1.5 rounded-full text-white" style="background:#DC2626;font-size:10px" x-text="hcOrphans.length"></span></button><button x-show="productsMissingId.length>0" @click="backfillProductIds()" class="btn-ghost text-xs"><i class="fa-solid fa-hashtag"></i><span x-text="productsMissingId.length+'টি পণ্যে আইডি বসান'"></span></button><button @click="activeTab='upload';resetUp()" class="btn-primary"><i class="fa-solid fa-plus"></i>নতুন পণ্য</button></div>
+      <div class="flex gap-2 flex-wrap"><button x-show="!staff" @click="bk.open=true;bkLoadIdx()" class="btn-ghost text-xs"><i class="fa-solid fa-shield-halved"></i>ব্যাকআপ</button><button @click="hc.open=true" class="btn-ghost text-xs"><i class="fa-solid fa-stethoscope"></i>ডাটা চেক<span x-show="hcOrphans.length>0" class="px-1.5 rounded-full text-white" style="background:#DC2626;font-size:10px" x-text="hcOrphans.length"></span></button><button @click="vmOpen()" class="btn-ghost text-xs"><i class="fa-solid fa-circle-play"></i>ভিডিও লিংক</button><button x-show="productsMissingId.length>0" @click="backfillProductIds()" class="btn-ghost text-xs"><i class="fa-solid fa-hashtag"></i><span x-text="productsMissingId.length+'টি পণ্যে আইডি বসান'"></span></button><button @click="activeTab='upload';resetUp()" class="btn-primary"><i class="fa-solid fa-plus"></i>নতুন পণ্য</button></div>
     </div>
     <div class="flex gap-3 mb-4 flex-wrap">
       <div class="relative flex-1" style="min-width:180px">
@@ -4779,7 +4803,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
   customColors:{accent:'#E8320A'},
   quickColors:['#E8320A','#7C3AED','#1D4ED8','#B8860B','#E8196A','#16A34A','#0EA5E9','#F97316','#EC4899','#14B8A6','#8B5CF6','#EF4444'],
 
-  dupModal:{open:false,prod:null,why:''},hc:{open:false,busy:false,pick:{}},bk:{open:false,busy:'',pct:0,msg:'',idx:[],err:'',health:{run:false,total:0,done:0,dead:[],checked:false},rs:{jsonName:'',zipNames:[],onlyDead:true,recreate:true,running:false,stop:false,done:0,total:0,ok:0,fail:0,fails:[],log:[]}},mig:{open:false,running:false,stop:false,scanned:false,docs:[],uniq:0,total:0,done:0,okUrls:0,failUrls:0,fails:[],log:[]},catModal:{open:false,editing:null,saving:false,uploadPct:0,form:{name:'',emoji:'',img:'',gender:'both',parent:'',section:''}},
+  dupModal:{open:false,prod:null,why:''},vm:{open:false,q:'',f:'none',draft:{},busy:false,msg:''},hc:{open:false,busy:false,pick:{}},bk:{open:false,busy:'',pct:0,msg:'',idx:[],err:'',health:{run:false,total:0,done:0,dead:[],checked:false},rs:{jsonName:'',zipNames:[],onlyDead:true,recreate:true,running:false,stop:false,done:0,total:0,ok:0,fail:0,fails:[],log:[]}},mig:{open:false,running:false,stop:false,scanned:false,docs:[],uniq:0,total:0,done:0,okUrls:0,failUrls:0,fails:[],log:[]},catModal:{open:false,editing:null,saving:false,uploadPct:0,form:{name:'',emoji:'',img:'',gender:'both',parent:'',section:''}},
   secModal:{open:false,editing:null,saving:false,uploadPct:0,form:{name:'',icon:'🛍️',color:'#6B7280',color2:'#9CA3AF',order:99,active:true,img:''}},
   notifModal:{open:false,editing:null,saving:false,form:{title:'',body:'',type:'general',icon:'fa-solid fa-bell',appLink:'',linkLabel:'',date:''}},
   cbModal:{open:false,editing:null,saving:false,form:{label:'',icon:'🛍️',color:'#E8320A',color2:'#FF6B45',action:'',cat:'',link:'',active:true}},
@@ -5980,6 +6004,15 @@ async applyAdjust(){
     });
   },
 
+  vmHas(p){return !!this._ytId(p&&p.videoUrl)},
+  vmVal(p){return this.vm.draft[p.fbKey]!==undefined?this.vm.draft[p.fbKey]:(p.videoUrl||'')},
+  vmSet(p,v){this.vm.draft={...this.vm.draft,[p.fbKey]:v};this.vm.msg=''},
+  vmState(p){const v=String(this.vmVal(p)||'').trim();if(!v)return 'none';return this._ytId(v)?'ok':'bad'},
+  get vmAll(){const q=String(this.vm.q||'').trim().toLowerCase();return (this.fbProducts||[]).filter(p=>p&&p.fbKey).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'bn')).filter(p=>{if(q&&!String(p.name||'').toLowerCase().includes(q))return false;const st=this.vmState(p);if(this.vm.f==='none')return st!=='ok';if(this.vm.f==='ok')return st==='ok';return true})},
+  get vmList(){return this.vmAll.slice(0,300)},
+  get vmDirtyKeys(){return Object.keys(this.vm.draft).filter(k=>{const p=(this.fbProducts||[]).find(x=>x.fbKey===k);if(!p)return false;return String(this.vm.draft[k]||'').trim()!==String(p.videoUrl||'').trim()})},
+  vmOpen(){this.vm.draft={};this.vm.msg='';this.vm.q='';this.vm.f='none';this.vm.open=true},
+  async vmSave(){const keys=this.vmDirtyKeys;if(!keys.length){this.vm.msg='কোনো পরিবর্তন নেই';return}const bad=keys.filter(k=>{const v=String(this.vm.draft[k]||'').trim();return v&&!this._ytId(v)});if(bad.length){this.vm.msg=bad.length+'টি লিংক সঠিক নয় — লাল ঘর ঠিক করুন';this.showToast('ভুল ভিডিও লিংক আছে','error');return}const upd={};for(const k of keys){const v=String(this.vm.draft[k]||'').trim();upd['products/'+k+'/videoUrl']=v?this._ytNorm(v):'';upd['products/'+k+'/updatedAt']=new Date().toISOString()}this.vm.busy=true;try{await window.$db.multiUpdate(upd);for(const k of keys){const p=(this.fbProducts||[]).find(x=>x.fbKey===k);if(p)p.videoUrl=upd['products/'+k+'/videoUrl']}this.vm.draft={};this.vm.msg=keys.length+'টি পণ্যের ভিডিও সেভ হয়েছে ✅';this.showToast('ভিডিও লিংক সেভ ✅','success')}catch(e){this.vm.msg='সেভ ব্যর্থ';this.showToast('সেভ ব্যর্থ! '+(e&&e.message?e.message.slice(0,80):''),'error')}finally{this.vm.busy=false}},
   _ytId(u){const s=String(u||'').trim();if(!s)return '';if(/^[A-Za-z0-9_-]{11}$/.test(s))return s;const m=s.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/);return m?m[1]:''},
   _ytNorm(u){const id=this._ytId(u);return id?'https://youtu.be/'+id:''},
   async saveProduct(){
