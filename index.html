@@ -878,6 +878,10 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
             <template x-if="viewOrder.location&&viewOrder.location.lat"><div class="mt-2"><a :href="'https://www.google.com/maps?q='+viewOrder.location.lat+','+viewOrder.location.lng" target="_blank" rel="noopener" class="text-xs font-bold px-3 py-1.5 rounded-xl inline-flex items-center gap-1.5" style="background:#DCFCE7;color:#15803D;text-decoration:none"><i class="fa-solid fa-location-dot"></i> ম্যাপে লোকেশন দেখুন</a><p class="text-xs mt-1" style="color:var(--fg3)" x-text="viewOrder.location.lat+', '+viewOrder.location.lng+(viewOrder.location.acc?' (±'+viewOrder.location.acc+' মি.)':'')"></p></div></template></div>
           <div class="dd-card-sm p-3" x-show="viewOrder.shipping>0"><p class="dd-label">ডেলিভারি চার্জ ৳<span x-text="viewOrder.shipping"></span></p><p class="text-sm font-bold" :style="(viewOrder.deliveryAdvance||viewOrder.advancePaid)?'color:#15803D':'color:#B45309'" x-text="(viewOrder.deliveryAdvance||viewOrder.advancePaid)?'✅ অগ্রিম পেইড'+(viewOrder.trxId?' (TrxID: '+viewOrder.trxId+')':'')+(viewOrder.advanceClaimedByCustomer?' — কাস্টমারের দাবি, রিসেলারের কাছে যাচাইকৃত':''):'⏳ ডেলিভারির সময় নিতে হবে'"></p><p class="text-xs mt-1" style="color:var(--fg3)" x-show="viewOrder.collectAmount!=null||viewOrder.dueOnDelivery!=null">কাস্টমার থেকে আদায়: ৳<span x-text="viewOrder.collectAmount!=null?viewOrder.collectAmount:viewOrder.dueOnDelivery"></span></p></div>
           <div class="dd-card-sm p-3" x-show="viewOrder.payMethod"><p class="dd-label">পেমেন্ট মাধ্যম</p><p class="text-sm font-semibold" style="color:var(--fg)" x-text="viewOrder.payMethod"></p></div>
+          <div class="dd-card-sm p-3" x-show="viewOrder.prepaidAmount>0||viewOrder.paymentProof"><p class="dd-label">অগ্রিম পেমেন্ট ও আদায়</p>
+            <p class="text-sm font-bold" style="color:#15803D" x-show="viewOrder.prepaidAmount>0"><span x-text="'অগ্রিম ৳'+viewOrder.prepaidAmount"></span> <span class="text-xs font-bold px-2 py-0.5 rounded-full" :style="viewOrder.fullPrepaid?'background:#DCFCE7;color:#15803D':'background:#FEF3C7;color:#B45309'" x-text="viewOrder.fullPrepaid?'ফুল পেমেন্ট':'আংশিক'"></span></p>
+            <p class="text-xs mt-1" style="color:var(--fg3)" x-show="viewOrder.collectAmount!=null" x-text="'ডেলিভারিতে আদায় ৳'+viewOrder.collectAmount"></p>
+            <a x-show="viewOrder.paymentProof" :href="viewOrder.paymentProof" target="_blank" rel="noopener" class="text-xs font-bold px-2 py-1 rounded-lg inline-block mt-2" style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE"><i class="fa-solid fa-image mr-1"></i>পেমেন্ট প্রুফ দেখুন</a></div>
         </div>
         <div class="dd-card-sm p-3" x-show="viewOrder.orderType==='reseller'&&viewOrder.resellerPhone" :style="(viewOrder.dueState||_dueHeld(viewOrder))?'border-left:4px solid #DC2626;background:#FEF2F2':''">
           <p class="dd-label"><i class="fa-solid fa-hand-holding-dollar mr-1" style="color:#DC2626"></i>ডেলিভারি চার্জ পাওনা (রিসেলারের কাছে)</p>
@@ -4458,6 +4462,12 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
           <div><label class="dd-label">COD অতিরিক্ত চার্জ (৳)</label><input type="number" class="dd-input" x-model.number="settings.codSettings.extraCharge" placeholder="0"/></div>
           <div><label class="dd-label">এখনই পেমেন্ট করলে ডেলিভারি ছাড় (৳)</label><input type="number" class="dd-input" x-model.number="settings.codSettings.discountOnAdvance" placeholder="10"/></div>
         </div>
+        <div class="p-4 rounded-2xl space-y-2" style="background:var(--bg2);border:1.5px solid var(--accent)">
+          <p class="text-sm font-bold flex items-center gap-2" style="color:var(--fg)"><i class="fa-solid fa-lock" style="color:var(--accent)"></i>রিসেলারের ডেলিভারি চার্জ লক (প্রথম অর্ডারগুলো)</p>
+          <label class="dd-label">প্রথম কয়টি কনফার্ম অর্ডার পর্যন্ত ডেলিভারি চার্জ আগে নেওয়া বাধ্যতামূলক</label>
+          <input type="number" min="0" max="20" class="dd-input" x-model.number="settings.advanceOrderLimit" placeholder="2"/>
+          <p class="text-xs" style="color:var(--fg3)">ডিফল্ট ২। এই সংখ্যক অর্ডার কনফার্ম না হওয়া পর্যন্ত রিসেলার ডেলিভারি চার্জ কমাতে বা বাদ দিতে পারবে না (ইউজার সাইটে লক দেখাবে)। ০ দিলে নিয়মটি বন্ধ থাকবে। পরিবর্তন করে নিচে সেটিংস সেভ করুন।</p>
+        </div>
         <p class="dd-label" style="margin:0">পেমেন্ট মেথড ম্যানেজার — প্রতিটার জন্য নম্বর, on/off ও প্রি-পেমেন্ট ছাড়</p>
         <template x-for="k in Object.keys(settings.paymentMethods)" :key="k">
           <div class="paycard flex-col sm:flex-row items-start sm:items-center gap-3" style="align-items:stretch">
@@ -4466,6 +4476,8 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
               <div style="flex:1;min-width:0">
                 <label class="dd-label" x-text="settings.paymentMethods[k].label+' নম্বর'"></label>
                 <input class="dd-input" x-model="settings.paymentMethods[k].number" placeholder="01XXXXXXXXX"/>
+                <label class="dd-label" style="margin-top:8px">পেমেন্ট নির্দেশনা (ইউজার দেখবে, ঐচ্ছিক)</label>
+                <input class="dd-input" x-model="settings.paymentMethods[k].note" placeholder="যেমন: Send Money করুন, Cash Out নয়"/>
               </div>
             </div>
             <div class="grid grid-cols-2 gap-2" style="min-width:220px">
@@ -4785,7 +4797,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
       upay:{enabled:false,number:'',prepaidDiscountPct:0,codFeeAdjust:0,label:'উপায়'},
       bank:{enabled:false,number:'',prepaidDiscountPct:0,codFeeAdjust:0,label:'ব্যাংক ট্রান্সফার'},
     },
-    codSettings:{extraCharge:0,discountOnAdvance:0},ownerIntroUser:true,ownerIntroReseller:true,resellPopupOn:false,resellPopupHtml:'',offerHtmlOn:false,offerHtmlUser:true,offerHtmlReseller:true,offerHtml:'',
+    advanceOrderLimit:2,codSettings:{extraCharge:0,discountOnAdvance:0},ownerIntroUser:true,ownerIntroReseller:true,resellPopupOn:false,resellPopupHtml:'',offerHtmlOn:false,offerHtmlUser:true,offerHtmlReseller:true,offerHtml:'',
     checkoutPromoBanners:[],
     supportPhone:'',telegramLink:'',
     shipping:{dhaka:80,outside:150},orderRateLimit:false,forcePinChange:false,legacyMigrationOpen:true,minPinLength:6,apiBase:'',phoneVerify:false,verifyAtSignup:false,verifyResellerSignup:false,verifyAtOrder:false,verifyWithdraw:false,verifyPinReset:false,serverStatsOnly:false,verifyPrices:false,maxDiscountPct:100,
@@ -6572,7 +6584,7 @@ async applyAdjust(){
       });
       if(o.orderType==='reseller'){
         items.forEach(it=>{if(it.resellerSellPrice!=null&&it.resellerPrice!=null&&n(it.resellerSellPrice)<n(it.resellerPrice))why.push('বিক্রয়মূল্য (৳'+n(it.resellerSellPrice)+') < রিসেলার প্রাইস (৳'+n(it.resellerPrice)+')');});
-        if(o.collectAmount!=null&&!o.fullPrepaid&&o.subtotal!=null&&(n(o.collectAmount)<n(o.subtotal)-1||n(o.collectAmount)>n(o.total)+1))why.push('কালেক্ট অ্যামাউন্ট (৳'+n(o.collectAmount)+') সীমার বাইরে');
+        if(o.collectAmount!=null&&o.total!=null&&(n(o.collectAmount)<0||n(o.collectAmount)>n(o.total)+1||(o.prepaidAmount!=null&&Math.abs(n(o.collectAmount)+n(o.prepaidAmount)-n(o.total))>1)))why.push('কালেক্ট অ্যামাউন্ট (৳'+n(o.collectAmount)+') সীমার বাইরে');
       }
       if(o.trxId&&this.trxDup(o.trxId))why.push('ডুপ্লিকেট TrxID');
       return why.slice(0,3).join(' · ');
