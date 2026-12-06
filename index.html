@@ -128,7 +128,7 @@ const onValue=(r,cb,a3,a4)=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)_live.forEach(rc=>{if(!rc.dead&&!rc.sdk&&rc.fetch)rc.fetch(false)})});
 (function(){const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:99999;background:#0F0D0A;display:flex;align-items:center;justify-content:center;padding:20px;font-family:Hind Siliguri,sans-serif';
 const inp='width:100%;padding:11px 12px;margin-bottom:10px;border:1.5px solid #ddd;border-radius:9px;font-size:14px;box-sizing:border-box';
-ov.innerHTML='<div style="width:100%;max-width:380px;background:#fff;border-radius:22px;padding:28px 26px;box-shadow:0 30px 80px -20px rgba(0,0,0,.6)"><div id="al-prof"></div><h2 style="margin:0 0 4px;font-size:20px">অ্যাডমিন লগইন</h2><p style="margin:0 0 16px;font-size:12px;color:#777">শুধু অনুমোদিত অ্যাডমিন</p><input id="al-e" type="email" placeholder="ইমেইল" style="'+inp+'"><input id="al-p" type="password" placeholder="পাসওয়ার্ড" style="'+inp+'"><button id="al-b" style="width:100%;padding:12px;border:0;border-radius:9px;background:#E8320A;color:#fff;font-weight:700;font-size:14px;cursor:pointer">লগইন</button><p id="al-m" style="color:#c00;font-size:12px;margin:10px 0 0"></p><div id="al-uid" style="display:none;margin-top:12px;padding:10px;border:1.5px dashed #E8320A;border-radius:9px;font-size:12px;color:#333"><div style="margin-bottom:6px">আপনার UID (এটি অ্যাডমিনকে দিন):</div><code id="al-uidc" style="display:block;word-break:break-all;font-size:12px;margin-bottom:8px;user-select:all"></code><button id="al-cp" type="button" style="padding:7px 12px;border:0;border-radius:8px;background:#0F0D0A;color:#fff;font-size:12px;cursor:pointer">UID কপি করুন</button></div></div>';
+ov.innerHTML='<div style="width:100%;max-width:330px;background:#fff;border-radius:22px;padding:24px 22px;box-shadow:0 30px 80px -20px rgba(0,0,0,.6)"><div id="al-prof"></div><h2 style="margin:0 0 4px;font-size:20px">অ্যাডমিন লগইন</h2><p style="margin:0 0 16px;font-size:12px;color:#777">শুধু অনুমোদিত অ্যাডমিন</p><input id="al-e" type="email" placeholder="ইমেইল" style="'+inp+'"><input id="al-p" type="password" placeholder="পাসওয়ার্ড" style="'+inp+'"><button id="al-b" style="width:100%;padding:12px;border:0;border-radius:9px;background:#E8320A;color:#fff;font-weight:700;font-size:14px;cursor:pointer">লগইন</button><p id="al-m" style="color:#c00;font-size:12px;margin:10px 0 0"></p><div id="al-uid" style="display:none;margin-top:12px;padding:10px;border:1.5px dashed #E8320A;border-radius:9px;font-size:12px;color:#333"><div style="margin-bottom:6px">আপনার UID (এটি অ্যাডমিনকে দিন):</div><code id="al-uidc" style="display:block;word-break:break-all;font-size:12px;margin-bottom:8px;user-select:all"></code><button id="al-cp" type="button" style="padding:7px 12px;border:0;border-radius:8px;background:#0F0D0A;color:#fff;font-size:12px;cursor:pointer">UID কপি করুন</button></div></div>';
 ov.querySelector('#al-b').insertAdjacentHTML('afterend','<div style="display:flex;align-items:center;gap:8px;margin:14px 0 10px;color:#999;font-size:11px"><span style="flex:1;height:1px;background:#e5e5e5"></span>অথবা<span style="flex:1;height:1px;background:#e5e5e5"></span></div><button id="al-g" type="button" style="width:100%;padding:11px;border:1.5px solid #ddd;border-radius:9px;background:#fff;color:#222;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px"><b style="color:#4285F4;font-size:17px">G</b>Google দিয়ে লগইন</button>');
 const lo=document.createElement('button');lo.textContent='লগআউট';lo.style.cssText='position:fixed;right:10px;bottom:10px;z-index:9999;padding:6px 12px;border:0;border-radius:99px;background:#0F0D0A;color:#fff;font-size:11px;cursor:pointer;opacity:.7;display:none';lo.onclick=()=>signOut(auth);
 document.body.appendChild(ov);document.body.appendChild(lo);
@@ -145,21 +145,19 @@ const gog=async()=>{const m=ov.querySelector('#al-m');m.textContent='';ov.queryS
     else if(c==='auth/operation-not-allowed')m.textContent='Google লগইন চালু নেই — Firebase Console → Authentication → Sign-in method → Google চালু করুন';
     else m.textContent='Google লগইন ব্যর্থ ('+(c||(e&&e.message)||'')+')'}};
 ov.querySelector('#al-g').onclick=gog;
-/* প্রোফাইল ও ব্যক্তিগত লিংক: ?as=ইমেইল&n=নাম&t=পদবি — শুধু দেখানো ও ইমেইল প্রি-ফিল; আসল প্রবেশ এখনও পাসওয়ার্ড/Google দিয়ে */
-{const qp=new URLSearchParams(location.search);const pAs=(qp.get('as')||'').slice(0,120),pN=(qp.get('n')||'').slice(0,60),pT=(qp.get('t')||'').slice(0,60);
+/* প্রোফাইল ও ব্যক্তিগত লিংক: ?as=ইমেইল&n=নাম&t=পদবি&p=ছবি — শুধু দেখানো ও ইমেইল প্রি-ফিল; আসল প্রবেশ এখনও পাসওয়ার্ড/Google দিয়ে */
+{const qp=new URLSearchParams(location.search);const pAs=(qp.get('as')||'').slice(0,120),pN=(qp.get('n')||'').slice(0,60),pT=(qp.get('t')||'').slice(0,60),pP=(qp.get('p')||'').slice(0,500);
  let own={};try{own=JSON.parse(localStorage.getItem('dd_admin_profile')||'{}')||{}}catch(e){own={}}
  if(pAs)ov.querySelector('#al-e').value=pAs;
- const nm=pN||own.name||'',tt=pT||own.title||'',ph=/^https:\/\//.test(own.photo||'')?own.photo:'';
- if(nm||ph){const box=ov.querySelector('#al-prof');const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:12px;margin:0 0 18px;padding:12px;border-radius:16px;background:#FFF4F1';
-  const av=document.createElement('div');av.style.cssText='position:relative;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#E8320A,#FF6B45);color:#fff;display:flex;align-items:center;justify-content:center;font:800 22px sans-serif;overflow:hidden;flex:none';av.textContent=(nm||'A').trim()[0].toUpperCase();
-  if(ph){const im=document.createElement('img');im.src=ph;im.alt='';im.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';im.onerror=()=>im.remove();av.appendChild(im)}
-  const tx=document.createElement('div');tx.style.cssText='min-width:0';
-  const a=document.createElement('p');a.style.cssText='margin:0;font-size:12px;color:#777';a.textContent='স্বাগতম 👋';
-  const b=document.createElement('p');b.style.cssText='margin:2px 0 0;font-size:17px;font-weight:700;color:#0F0D0A';b.textContent=nm;
-  tx.appendChild(a);tx.appendChild(b);
-  if(tt){const c=document.createElement('span');c.style.cssText='display:inline-block;margin-top:4px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:#E8320A;color:#fff';c.textContent=tt;tx.appendChild(c)}
-  row.appendChild(av);row.appendChild(tx);box.appendChild(row)}
-}
+ const nm=pN||own.name||'',tt=pT||own.title||'';
+ const ph=/^https:\/\//.test(pP)?pP:(/^https:\/\//.test(own.photo||'')?own.photo:'');
+ if(nm||ph){const box=ov.querySelector('#al-prof');box.style.cssText='text-align:center;margin:0 0 16px';
+  const av=document.createElement('div');av.style.cssText='position:relative;width:84px;height:84px;margin:0 auto;border-radius:50%;background:linear-gradient(135deg,#E8320A,#FF6B45);color:#fff;display:flex;align-items:center;justify-content:center;font:800 30px sans-serif;overflow:hidden;box-shadow:0 10px 24px -8px rgba(232,50,10,.6)';av.textContent=(nm||'A').trim()[0].toUpperCase();
+  if(ph){const im=document.createElement('img');im.src=ph;im.alt='';im.referrerPolicy='no-referrer';im.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';im.onerror=()=>im.remove();av.appendChild(im)}
+  box.appendChild(av);
+  if(nm){const b=document.createElement('p');b.style.cssText='margin:12px 0 0;font-size:17px;font-weight:700;color:#0F0D0A';b.textContent=nm;box.appendChild(b)}
+  if(tt){const c=document.createElement('span');c.style.cssText='display:inline-block;margin-top:6px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;background:#FFF1EE;color:#E8320A';c.textContent=tt;box.appendChild(c)}
+ }}
 ov.querySelector('#al-cp').onclick=()=>{const t=ov.querySelector('#al-uidc').textContent,b=ov.querySelector('#al-cp');try{navigator.clipboard.writeText(t)}catch(e){};b.textContent='কপি হয়েছে ✅';setTimeout(()=>{b.textContent='UID কপি করুন'},1500)};
 const ADMIN_EMAIL='omor.faruk.sojol.2@gmail.com';
 window.$staff=null;let _seq=0,_unsub=null;
@@ -547,6 +545,33 @@ table tbody tr:hover{background:var(--bg2)}
 .home-tile-ic{width:48px;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:19px;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));flex:none;box-shadow:0 8px 18px -8px var(--accent)}
 .pro-avatar{position:relative;width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;display:flex;align-items:center;justify-content:center;font:800 24px sans-serif;overflow:hidden;flex:none;box-shadow:0 8px 20px -6px var(--accent)}
 .pro-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+</style>
+<style id="admin-pro-ui-3">
+/* ══ Pro UI v3 — রিসেলার কার্ড/প্রোফাইল, কম্প্যাক্ট আপলোড, প্রিন্ট (শুধু স্টাইল) ══ */
+.rs-meta,.rs-stats,.rs-note{display:none!important}
+.rs-prof-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;border:none;background:var(--accentL);color:var(--accent);font-weight:700;font-size:12px;cursor:pointer;flex:none}
+.rs-prof-btn:hover{filter:brightness(.97)}
+.rp-big{width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;font:800 28px sans-serif;flex:none}
+.rp-mini{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;display:flex;align-items:center;justify-content:center;font:800 18px sans-serif;flex:none}
+.rp-hbtn{width:36px;height:36px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.2);color:#fff;border:none;cursor:pointer;text-decoration:none}
+.rp-kpi{border-radius:16px;padding:12px 14px;background:var(--bg2);border:1px solid var(--border)}
+.rp-kpi small{display:block;font-size:11px;color:var(--fg3);font-weight:700}
+.rp-kpi b{display:block;font-size:17px;color:var(--fg);margin-top:3px}
+.rp-tab{padding:8px 14px;border-radius:99px;border:1px solid var(--border);background:var(--card);color:var(--fg2);font-size:12px;font-weight:700;cursor:pointer}
+.rp-tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+[x-show="activeTab==='upload'"] .car-wrap{height:170px!important}
+[x-show="activeTab==='upload'"] .car-wrap i.fa-image{font-size:22px!important}
+[x-show="activeTab==='upload'"] .img-drop{padding:12px!important}
+[x-show="activeTab==='upload'"] .img-drop i.fa-cloud-arrow-up{font-size:20px!important;margin-bottom:4px!important}
+[x-show="activeTab==='upload'"] .img-drop p{margin-top:2px!important}
+[x-show="activeTab==='upload'"] .dd-card{padding:12px!important}
+.hub-bar button i{font-size:12px}
+@media print{
+  body *{visibility:hidden!important}
+  #rp-print,#rp-print *{visibility:visible!important}
+  #rp-print{position:absolute!important;left:0;top:0;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;box-shadow:none!important}
+  .rp-noprint{display:none!important}
+}
 </style>
 <style id="dd-admin-fix">
 /* ══ স্ক্রল বাগ ফিক্স ══
@@ -938,7 +963,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
             <p class="text-xs mt-1" style="color:var(--fg3)" x-show="viewOrder.collectAmount!=null" x-text="'ডেলিভারিতে আদায় ৳'+viewOrder.collectAmount"></p>
             <a x-show="viewOrder.paymentProof" :href="viewOrder.paymentProof" target="_blank" rel="noopener" class="text-xs font-bold px-2 py-1 rounded-lg inline-block mt-2" style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE"><i class="fa-solid fa-image mr-1"></i>পেমেন্ট প্রুফ দেখুন</a><p class="text-xs mt-2" style="color:var(--fg2)" x-show="viewOrder.trxId">TrxID: <b class="font-mono" style="color:var(--fg)" x-text="viewOrder.trxId"></b></p><a x-show="viewOrder.paymentProof" :href="viewOrder.paymentProof" target="_blank" rel="noopener" class="block mt-2"><img :src="viewOrder.paymentProof" alt="পেমেন্ট স্ক্রিনশট" style="display:block;width:100%;max-height:320px;object-fit:contain;border-radius:14px;border:2px solid var(--border);background:#fff"/></a></div>
         </div>
-        <div class="dd-card-sm p-3" x-show="viewOrder.orderType==='reseller'&&viewOrder.resellerPhone" :style="(viewOrder.dueState||_dueHeld(viewOrder))?'border-left:4px solid #DC2626;background:#FEF2F2':''">
+        <div class="dd-card-sm p-3 flex items-center gap-3" x-show="viewOrder.orderType==='reseller'&&viewOrder.resellerPhone"><div class="rp-mini" x-text="(getResellerName(viewOrder.resellerPhone)||'?').trim().charAt(0).toUpperCase()"></div><div class="flex-1 min-w-0"><p class="dd-label">রিসেলার</p><p class="text-sm font-bold truncate" style="color:var(--fg)" x-text="getResellerName(viewOrder.resellerPhone)"></p><p class="text-xs font-mono" style="color:var(--fg3)" x-text="viewOrder.resellerPhone"></p></div><button type="button" class="rs-prof-btn" @click="openRP(viewOrder.resellerPhone)"><i class="fa-solid fa-id-card"></i> প্রোফাইল</button></div><div class="dd-card-sm p-3" x-show="viewOrder.orderType==='reseller'&&viewOrder.resellerPhone" :style="(viewOrder.dueState||_dueHeld(viewOrder))?'border-left:4px solid #DC2626;background:#FEF2F2':''">
           <p class="dd-label"><i class="fa-solid fa-hand-holding-dollar mr-1" style="color:#DC2626"></i>ডেলিভারি চার্জ পাওনা (রিসেলারের কাছে)</p>
           <p class="text-xs font-bold" style="color:#B91C1C;line-height:1.7" x-show="viewOrder.dueState" x-text="'৳'+(viewOrder.dueAmount||0)+' — '+(viewOrder.dueReason==='return'?'অর্ডার রিটার্ন':viewOrder.dueReason==='advance_held'?'রিসেলার চার্জ অগ্রিম নিয়েছে':'অ্যাডমিন ম্যানুয়াল')+' · কাটা হয়েছে ৳'+(viewOrder.dueRecovered||0)+' · '+(viewOrder.dueState==='settled'?'✅ শোধ':'⏳ বাকি আছে (রিসেলারের ব্যালেন্সে মাইনাস)')"></p>
           <p class="text-xs font-semibold" style="color:#B91C1C;line-height:1.7" x-show="!viewOrder.dueState&&_dueHeld(viewOrder)" x-text="'⚠ রিসেলার কাস্টমারের কাছ থেকে নিজেই ডেলিভারি চার্জ ৳'+_dueShip(viewOrder)+' অগ্রিম নিয়েছে — অর্ডার ডেলিভার্ড হলে এর প্রফিট থেকে কাটা হবে, না কুলালে বাকিটা পাওনা থাকবে।'"></p>
@@ -1099,6 +1124,109 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
 </div>
 
 <!-- ══ টিম মেম্বার মডাল (৩ জেনারেশন) ══ -->
+<div x-show="rpPhone" x-cloak class="modal-overlay" style="z-index:320" @click.self="closeRP()">
+  <div id="rp-print" class="modal-body w-full p-0" style="max-width:760px;max-height:92vh;overflow-y:auto;border-radius:22px">
+    <div class="p-5 flex items-center gap-4 flex-wrap" style="background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-radius:22px 22px 0 0">
+      <div class="rp-big" x-text="(rpSnap.r.name||'?').trim().charAt(0).toUpperCase()"></div>
+      <div class="flex-1 min-w-0">
+        <p class="text-xs" style="opacity:.85">রিসেলার প্রোফাইল</p>
+        <p class="font-display text-2xl leading-tight truncate" x-text="rpSnap.r.name||'—'"></p>
+        <p class="text-sm font-mono" style="opacity:.95" x-text="rpSnap.ph"></p>
+        <p class="text-xs truncate" style="opacity:.85" x-text="rpSnap.r.shopName||''"></p>
+      </div>
+      <div class="flex gap-2 rp-noprint">
+        <a class="rp-hbtn" :href="'tel:'+rpSnap.ph" title="কল করুন"><i class="fa-solid fa-phone"></i></a>
+        <button type="button" class="rp-hbtn" @click="closeRP()" title="বন্ধ করুন"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+
+    <div class="p-5 space-y-4">
+      <div class="flex flex-wrap gap-2 items-center">
+        <span class="rs-chip" :style="rpSnap.r.status==='pending'?'background:#FFF7ED;color:#C2410C':rpSnap.r.status==='approved'?'background:#F0FDF4;color:#15803D':rpSnap.r.status==='blocked'?'background:#FEF2F2;color:#B91C1C':'background:#F3F4F6;color:#6B7280'" x-text="rpSnap.r.status==='pending'?'পেন্ডিং':rpSnap.r.status==='approved'?'অ্যাপ্রুভড':rpSnap.r.status==='blocked'?'ব্লকড':'বাতিল'"></span>
+        <span x-show="rpSnap.r.myReferralCode" class="text-xs font-mono font-bold px-2.5 py-1 rounded-full" style="background:var(--accentL);color:var(--accent)" x-text="'কোড: '+rpSnap.r.myReferralCode"></span>
+        <span class="text-xs" style="color:var(--fg3)" x-text="'রেফারার: '+rpSnap.refBy"></span>
+        <span x-show="rpSnap.joined" class="text-xs" style="color:var(--fg3)" x-text="'যোগদান: '+fmtTime(rpSnap.joined)"></span>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="rp-kpi"><small>ওয়ালেট ব্যালেন্স</small><b class="font-mono" style="color:#15803D" x-text="'৳'+rpSnap.wallet.toLocaleString()"></b></div>
+        <div class="rp-kpi"><small>ডেলিভারি বকেয়া</small><b class="font-mono" style="color:#B91C1C" x-text="'৳'+rpSnap.due.toLocaleString()"></b></div>
+        <div class="rp-kpi"><small>রেফারেল ব্যালেন্স</small><b class="font-mono" x-text="'৳'+rpSnap.refBal.toLocaleString()"></b></div>
+        <div class="rp-kpi"><small>মোট উইথড্র</small><b class="font-mono" x-text="'৳'+rpSnap.withdrawn.toLocaleString()"></b></div>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="rp-kpi"><small>মোট অর্ডার</small><b x-text="rpSnap.orders"></b></div>
+        <div class="rp-kpi"><small>ডেলিভার্ড</small><b style="color:#15803D" x-text="rpSnap.delivered"></b></div>
+        <div class="rp-kpi"><small>পেন্ডিং</small><b style="color:#B45309" x-text="rpSnap.pending"></b></div>
+        <div class="rp-kpi"><small>রিটার্ন / বাতিল</small><b style="color:#B91C1C" x-text="rpSnap.returned"></b></div>
+        <div class="rp-kpi"><small>মোট প্রফিট</small><b class="font-mono" x-text="'৳'+rpSnap.profit.toLocaleString()"></b></div>
+        <div class="rp-kpi"><small>কমিশন</small><b class="font-mono" x-text="'৳'+rpSnap.commission.toLocaleString()"></b></div>
+        <div class="rp-kpi"><small>টিম মেম্বার</small><b x-text="rpSnap.team+' জন'"></b></div>
+        <div class="rp-kpi"><small>সেল (রেফারেল)</small><b x-text="rpSnap.soldCount+'/'+refMinSales"></b></div>
+      </div>
+
+      <div class="flex gap-2 flex-wrap rp-noprint">
+        <button type="button" :class="rpTab==='tx'?'rp-tab on':'rp-tab'" @click="rpTab='tx'">ওয়ালেট লেনদেন (<span x-text="rpSnap.tx.length"></span>)</button>
+        <button type="button" :class="rpTab==='ord'?'rp-tab on':'rp-tab'" @click="rpTab='ord'">অর্ডার (<span x-text="rpSnap.ords.length"></span>)</button>
+        <button type="button" :class="rpTab==='wd'?'rp-tab on':'rp-tab'" @click="rpTab='wd'">উইথড্র (<span x-text="rpSnap.wds.length"></span>)</button>
+      </div>
+
+      <div x-show="rpTab==='tx'" class="overflow-x-auto">
+        <table class="w-full text-xs"><thead><tr class="text-left"><th class="py-2">তারিখ</th><th>ধরন</th><th>বিবরণ</th><th class="text-right">পরিমাণ</th></tr></thead>
+          <tbody>
+            <template x-for="t in rpSnap.tx.slice(0,300)" :key="(t.fbKey||'')+(t.timestamp||'')+(t.type||'')+(t.amount||'')">
+              <tr style="border-top:1px solid var(--border)">
+                <td class="py-2 whitespace-nowrap" style="color:var(--fg2)" x-text="fmtTime(t.timestamp)"></td>
+                <td class="whitespace-nowrap font-bold" style="color:var(--fg)" x-text="rpTypeLabel(t.type)"></td>
+                <td style="color:var(--fg2)" x-text="t.note||'—'"></td>
+                <td class="text-right font-mono font-bold whitespace-nowrap" :style="(Number(t.amount)||0)<0?'color:#B91C1C':'color:#15803D'" x-text="((Number(t.amount)||0)>0?'+':'')+'৳'+(Number(t.amount)||0).toLocaleString()"></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+        <p x-show="!rpSnap.tx.length" class="text-center py-8 text-sm" style="color:var(--fg3)">কোনো লেনদেন নেই</p>
+      </div>
+
+      <div x-show="rpTab==='ord'" class="overflow-x-auto">
+        <table class="w-full text-xs"><thead><tr class="text-left"><th class="py-2">অর্ডার</th><th>তারিখ</th><th>স্ট্যাটাস</th><th class="text-right">মোট</th></tr></thead>
+          <tbody>
+            <template x-for="o in rpSnap.ords.slice(0,200)" :key="o.fbKey||o.id">
+              <tr style="border-top:1px solid var(--border)">
+                <td class="py-2 font-mono font-bold" style="color:var(--fg)" x-text="'#'+o.id"></td>
+                <td class="whitespace-nowrap" style="color:var(--fg2)" x-text="fmtTime(o.timestamp)"></td>
+                <td class="whitespace-nowrap" style="color:var(--fg2)" x-text="o.status||'—'"></td>
+                <td class="text-right font-mono font-bold" style="color:var(--fg)" x-text="'৳'+(Number(o.total)||0).toLocaleString()"></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+        <p x-show="!rpSnap.ords.length" class="text-center py-8 text-sm" style="color:var(--fg3)">কোনো অর্ডার নেই</p>
+      </div>
+
+      <div x-show="rpTab==='wd'" class="overflow-x-auto">
+        <table class="w-full text-xs"><thead><tr class="text-left"><th class="py-2">তারিখ</th><th>মাধ্যম</th><th>স্ট্যাটাস</th><th class="text-right">পরিমাণ</th></tr></thead>
+          <tbody>
+            <template x-for="w in rpSnap.wds.slice(0,200)" :key="w.fbKey||w.requestedAt">
+              <tr style="border-top:1px solid var(--border)">
+                <td class="py-2 whitespace-nowrap" style="color:var(--fg2)" x-text="fmtTime(w.requestedAt)"></td>
+                <td style="color:var(--fg2)" x-text="w.method||w.channel||w.number||'—'"></td>
+                <td style="color:var(--fg2)" x-text="w.status||'—'"></td>
+                <td class="text-right font-mono font-bold" style="color:var(--fg)" x-text="'৳'+(Number(w.amount)||0).toLocaleString()"></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+        <p x-show="!rpSnap.wds.length" class="text-center py-8 text-sm" style="color:var(--fg3)">কোনো উইথড্র নেই</p>
+      </div>
+    </div>
+
+    <div class="px-5 py-4 flex flex-wrap gap-2 rp-noprint" style="border-top:1px solid var(--border)">
+      <button type="button" class="btn-primary text-xs" @click="rpCsv()"><i class="fa-solid fa-file-arrow-down"></i> স্টেটমেন্ট ডাউনলোড (CSV / Excel)</button>
+      <button type="button" class="btn-ghost text-xs" @click="rpPrint()"><i class="fa-solid fa-print"></i> প্রিন্ট / PDF</button>
+      <button type="button" class="btn-ghost text-xs" @click="closeRP();openTeam(rpSnap.r)"><i class="fa-solid fa-sitemap"></i> টিম দেখুন</button>
+    </div>
+  </div>
+</div>
 <div x-show="teamModal.open" x-cloak class="modal-overlay" style="z-index:300" @click.self="teamModal.open=false">
   <div class="modal-body p-5" style="max-width:780px;width:100%">
     <div class="flex items-start justify-between mb-3 gap-3">
@@ -3425,7 +3553,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
               </div>
             </div>
             <p class="rs-warn" x-show="(r.deliveryDue||0)>0" x-text="'⚠ ডেলিভারি বকেয়া −৳'+(r.deliveryDue||0).toLocaleString()"></p>
-            <div class="rs-acts">
+            <div class="rs-acts"><button type="button" class="rs-prof-btn" @click="openRP(r.fbKey)"><i class="fa-solid fa-id-card"></i> প্রোফাইল দেখুন</button>
               <template x-if="r.status==='pending'">
                 <div class="rs-pend">
                   <button type="button" @click="approveReseller(r)" class="rs-b rs-b-ok"><i class="fa-solid fa-check"></i> অ্যাপ্রুভ</button>
@@ -4906,7 +5034,7 @@ function Admin(){return{
       {id:'cj',name:'CJdropshipping',icon:'📦',type:'International Dropshipping',intl:true,base:'https://developers.cjdropshipping.com/api2.0/v1'},]},
 vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeePct:0,resellerMarginPct:0,status:'active'}},
   resellerSearch:'',resellerStatusF:'সব',withdrawF:'সব',depositF:'সব',ticketF:'সব',
-  msgModal:{open:false,resellerPhone:'',resellerName:'',text:'',amount:''},pwModal:{open:false,phone:'',name:'',pin:'',show:false,busy:false,done:false,err:''},teamModal:{open:false,phone:'',name:'',gen:1,q:''},tmSync:{busy:false,msg:'',last:0,denied:false},
+  msgModal:{open:false,resellerPhone:'',resellerName:'',text:'',amount:''},pwModal:{open:false,phone:'',name:'',pin:'',show:false,busy:false,done:false,err:''},rpPhone:null,rpSnap:{r:{},ph:'',tx:[],ords:[],wds:[],wallet:0,due:0,refBal:0,withdrawn:0,orders:0,delivered:0,pending:0,returned:0,soldCount:0,profit:0,commission:0,team:0,refBy:'',joined:null},rpTab:'tx',teamModal:{open:false,phone:'',name:'',gen:1,q:''},tmSync:{busy:false,msg:'',last:0,denied:false},
   totalUsers:0,productCount:0,
 
   prodSearch:'',prodSectionF:'',prodCatF:'',
@@ -6996,6 +7124,40 @@ async applyAdjust(){
   get offerPreviewDoc(){const c=String((this.settings&&this.settings.offerHtml)||'');return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0}</style></head><body>'+c+'</body></html>'},
   // ══ Pro UI v10: রিসেলার অ্যাক্টিভেশন সারাংশ (ড্যাশবোর্ড) — শুধু পড়ার জন্য ══
   // ══ Pro UI v2: প্রোফাইল, হোম, প্রিসেট, ব্যক্তিগত লিংক (আগের কোনো ফাংশন বদলায়নি) ══
+  // ══ রিসেলার প্রোফাইল: সব তথ্য, লেনদেন, অর্ডার, উইথড্র + স্টেটমেন্ট (শুধু দেখা ও ডাউনলোড; কোনো ডেটা বদলায় না) ══
+  openRP(phone){this.rpPhone=phone;this.rpTab='tx';this.rpSnap=this._rpBuild(phone)},
+  closeRP(){this.rpPhone=null},
+  _rpBuild(ph){
+    const sum=(a,f)=>a.reduce((s,x)=>s+(Number(f(x))||0),0);
+    const ts=v=>new Date(v||0).getTime()||0;
+    const r=(this.fbResellers||[]).find(x=>x.fbKey===ph)||{fbKey:ph};
+    const tx=(this.fbWalletTx||[]).filter(t=>t&&t.resellerPhone===ph).sort((a,b)=>ts(b.timestamp)-ts(a.timestamp));
+    const ords=(this.fbOrders||[]).filter(o=>o&&o.resellerPhone===ph).sort((a,b)=>ts(b.timestamp)-ts(a.timestamp));
+    const wds=(this.fbWithdrawals||[]).filter(w=>w&&(w.resellerPhone||w.phone)===ph).sort((a,b)=>ts(b.requestedAt)-ts(a.requestedAt));
+    const cnt=st=>ords.filter(o=>o.status===st).length;
+    return{r:r,ph:ph,tx:tx,ords:ords,wds:wds,
+      wallet:Number(r.walletBalance)||0,due:Number(r.deliveryDue)||0,refBal:Number(r.referralBalance)||0,
+      withdrawn:sum(wds.filter(w=>['paid','approved','done'].includes(w.status)),w=>w.amount),
+      orders:ords.length,delivered:cnt('ডেলিভার্ড'),pending:cnt('পেন্ডিং'),returned:cnt('রিটার্ন')+cnt('বাতিল'),soldCount:this.refSoldCount(ph),
+      profit:sum(tx.filter(t=>t.type==='profit'),t=>t.amount),
+      commission:sum(tx.filter(t=>t.type==='commission'||t.type==='refbonus'),t=>t.amount),
+      team:this.teamCount(ph).total,
+      refBy:r.referredBy?this.getResellerName(r.referredBy):'ডিরেক্ট',
+      joined:r.createdAt||r.appliedAt||null};
+  },
+  rpTypeLabel(t){return({order_pay:'অর্ডার পেমেন্ট',profit:'প্রফিট',commission:'জেনারেশন কমিশন',refbonus:'রেফারেল বোনাস',bonus:'বোনাস',bonus_admin:'বোনাস (অ্যাডমিন)',deduct:'কর্তন',delivery_due:'ডেলিভারি বকেয়া',withdrawal:'উইথড্র',deposit:'ডিপোজিট',recharge:'মোবাইল রিচার্জ',recharge_commission:'রিচার্জ কমিশন',service:'সার্ভিস',admin_adjust:'অ্যাডমিন সমন্বয়',admin_due:'অ্যাডমিন বকেয়া',refund:'রিফান্ড',adjust:'সমন্বয়'})[t]||t||'—'},
+  rpCsv(){
+    const s=this.rpSnap;if(!s||!s.ph)return;
+    const esc=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+    const head=[['রিসেলার',s.r.name||''],['ফোন',s.ph],['শপ',s.r.shopName||''],['ওয়ালেট ব্যালেন্স',s.wallet],['ডেলিভারি বকেয়া',s.due],['রিপোর্ট তৈরি',new Date().toLocaleString('bn-BD')],[]];
+    const rows=[['তারিখ','ধরন','বিবরণ','পরিমাণ (৳)']];
+    s.tx.forEach(t=>rows.push([this.fmtTime(t.timestamp),this.rpTypeLabel(t.type),t.note||'',Number(t.amount)||0]));
+    const csv='\uFEFF'+head.concat(rows).map(r=>r.map(esc).join(',')).join('\r\n');
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    const a=document.createElement('a');a.href=url;a.download='statement-'+s.ph+'-'+new Date().toISOString().slice(0,10)+'.csv';
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},1000);
+  },
+  rpPrint(){window.print()},
   get myProfile(){
     this.profTick;
     const s=this.staff;let p={};
@@ -7022,7 +7184,7 @@ async applyAdjust(){
   },
   // স্টাফের নিজস্ব লগইন লিংক: লিংকে ইমেইল ও পদবি আগে থেকে বসানো থাকে
   teamCopyLink(m){
-    const q=new URLSearchParams({as:m.email||'',n:m.name||'',t:m.title||''});
+    const q=new URLSearchParams({as:m.email||'',n:m.name||'',t:m.title||'',p:/^https:\/\//.test(m.photo||'')?m.photo:''});
     const url=location.origin+location.pathname+'?'+q.toString();
     const fallback=()=>prompt('এই লিংকটি কপি করুন:',url);
     try{navigator.clipboard.writeText(url).then(()=>this.showToast('লগইন লিংক কপি হয়েছে ✅','success'),fallback)}catch(e){fallback()}
