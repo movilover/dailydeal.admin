@@ -128,7 +128,7 @@ const onValue=(r,cb,a3,a4)=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)_live.forEach(rc=>{if(!rc.dead&&!rc.sdk&&rc.fetch)rc.fetch(false)})});
 (function(){const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:99999;background:#0F0D0A;display:flex;align-items:center;justify-content:center;padding:20px;font-family:Hind Siliguri,sans-serif';
 const inp='width:100%;padding:11px 12px;margin-bottom:10px;border:1.5px solid #ddd;border-radius:9px;font-size:14px;box-sizing:border-box';
-ov.innerHTML='<div style="width:100%;max-width:340px;background:#fff;border-radius:14px;padding:24px"><h2 style="margin:0 0 4px;font-size:20px">অ্যাডমিন লগইন</h2><p style="margin:0 0 16px;font-size:12px;color:#777">শুধু অনুমোদিত অ্যাডমিন</p><input id="al-e" type="email" placeholder="ইমেইল" style="'+inp+'"><input id="al-p" type="password" placeholder="পাসওয়ার্ড" style="'+inp+'"><button id="al-b" style="width:100%;padding:12px;border:0;border-radius:9px;background:#E8320A;color:#fff;font-weight:700;font-size:14px;cursor:pointer">লগইন</button><p id="al-m" style="color:#c00;font-size:12px;margin:10px 0 0"></p><div id="al-uid" style="display:none;margin-top:12px;padding:10px;border:1.5px dashed #E8320A;border-radius:9px;font-size:12px;color:#333"><div style="margin-bottom:6px">আপনার UID (এটি অ্যাডমিনকে দিন):</div><code id="al-uidc" style="display:block;word-break:break-all;font-size:12px;margin-bottom:8px;user-select:all"></code><button id="al-cp" type="button" style="padding:7px 12px;border:0;border-radius:8px;background:#0F0D0A;color:#fff;font-size:12px;cursor:pointer">UID কপি করুন</button></div></div>';
+ov.innerHTML='<div style="width:100%;max-width:380px;background:#fff;border-radius:22px;padding:28px 26px;box-shadow:0 30px 80px -20px rgba(0,0,0,.6)"><div id="al-prof"></div><h2 style="margin:0 0 4px;font-size:20px">অ্যাডমিন লগইন</h2><p style="margin:0 0 16px;font-size:12px;color:#777">শুধু অনুমোদিত অ্যাডমিন</p><input id="al-e" type="email" placeholder="ইমেইল" style="'+inp+'"><input id="al-p" type="password" placeholder="পাসওয়ার্ড" style="'+inp+'"><button id="al-b" style="width:100%;padding:12px;border:0;border-radius:9px;background:#E8320A;color:#fff;font-weight:700;font-size:14px;cursor:pointer">লগইন</button><p id="al-m" style="color:#c00;font-size:12px;margin:10px 0 0"></p><div id="al-uid" style="display:none;margin-top:12px;padding:10px;border:1.5px dashed #E8320A;border-radius:9px;font-size:12px;color:#333"><div style="margin-bottom:6px">আপনার UID (এটি অ্যাডমিনকে দিন):</div><code id="al-uidc" style="display:block;word-break:break-all;font-size:12px;margin-bottom:8px;user-select:all"></code><button id="al-cp" type="button" style="padding:7px 12px;border:0;border-radius:8px;background:#0F0D0A;color:#fff;font-size:12px;cursor:pointer">UID কপি করুন</button></div></div>';
 ov.querySelector('#al-b').insertAdjacentHTML('afterend','<div style="display:flex;align-items:center;gap:8px;margin:14px 0 10px;color:#999;font-size:11px"><span style="flex:1;height:1px;background:#e5e5e5"></span>অথবা<span style="flex:1;height:1px;background:#e5e5e5"></span></div><button id="al-g" type="button" style="width:100%;padding:11px;border:1.5px solid #ddd;border-radius:9px;background:#fff;color:#222;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px"><b style="color:#4285F4;font-size:17px">G</b>Google দিয়ে লগইন</button>');
 const lo=document.createElement('button');lo.textContent='লগআউট';lo.style.cssText='position:fixed;right:10px;bottom:10px;z-index:9999;padding:6px 12px;border:0;border-radius:99px;background:#0F0D0A;color:#fff;font-size:11px;cursor:pointer;opacity:.7;display:none';lo.onclick=()=>signOut(auth);
 document.body.appendChild(ov);document.body.appendChild(lo);
@@ -145,6 +145,21 @@ const gog=async()=>{const m=ov.querySelector('#al-m');m.textContent='';ov.queryS
     else if(c==='auth/operation-not-allowed')m.textContent='Google লগইন চালু নেই — Firebase Console → Authentication → Sign-in method → Google চালু করুন';
     else m.textContent='Google লগইন ব্যর্থ ('+(c||(e&&e.message)||'')+')'}};
 ov.querySelector('#al-g').onclick=gog;
+/* প্রোফাইল ও ব্যক্তিগত লিংক: ?as=ইমেইল&n=নাম&t=পদবি — শুধু দেখানো ও ইমেইল প্রি-ফিল; আসল প্রবেশ এখনও পাসওয়ার্ড/Google দিয়ে */
+{const qp=new URLSearchParams(location.search);const pAs=(qp.get('as')||'').slice(0,120),pN=(qp.get('n')||'').slice(0,60),pT=(qp.get('t')||'').slice(0,60);
+ let own={};try{own=JSON.parse(localStorage.getItem('dd_admin_profile')||'{}')||{}}catch(e){own={}}
+ if(pAs)ov.querySelector('#al-e').value=pAs;
+ const nm=pN||own.name||'',tt=pT||own.title||'',ph=/^https:\/\//.test(own.photo||'')?own.photo:'';
+ if(nm||ph){const box=ov.querySelector('#al-prof');const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:12px;margin:0 0 18px;padding:12px;border-radius:16px;background:#FFF4F1';
+  const av=document.createElement('div');av.style.cssText='position:relative;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#E8320A,#FF6B45);color:#fff;display:flex;align-items:center;justify-content:center;font:800 22px sans-serif;overflow:hidden;flex:none';av.textContent=(nm||'A').trim()[0].toUpperCase();
+  if(ph){const im=document.createElement('img');im.src=ph;im.alt='';im.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';im.onerror=()=>im.remove();av.appendChild(im)}
+  const tx=document.createElement('div');tx.style.cssText='min-width:0';
+  const a=document.createElement('p');a.style.cssText='margin:0;font-size:12px;color:#777';a.textContent='স্বাগতম 👋';
+  const b=document.createElement('p');b.style.cssText='margin:2px 0 0;font-size:17px;font-weight:700;color:#0F0D0A';b.textContent=nm;
+  tx.appendChild(a);tx.appendChild(b);
+  if(tt){const c=document.createElement('span');c.style.cssText='display:inline-block;margin-top:4px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:#E8320A;color:#fff';c.textContent=tt;tx.appendChild(c)}
+  row.appendChild(av);row.appendChild(tx);box.appendChild(row)}
+}
 ov.querySelector('#al-cp').onclick=()=>{const t=ov.querySelector('#al-uidc').textContent,b=ov.querySelector('#al-cp');try{navigator.clipboard.writeText(t)}catch(e){};b.textContent='কপি হয়েছে ✅';setTimeout(()=>{b.textContent='UID কপি করুন'},1500)};
 const ADMIN_EMAIL='omor.faruk.sojol.2@gmail.com';
 window.$staff=null;let _seq=0,_unsub=null;
@@ -161,12 +176,12 @@ onAuthStateChanged(auth,async u=>{
   let rec=null,rErr=null;try{rec=(await get(ref(db,'staff/'+u.uid))).val()}catch(e){rErr=e}
   if(my!==_seq)return;
   if(!_ok(rec)){const m=ov.querySelector('#al-m');if(m)m.textContent=rErr?'স্টাফ রেকর্ড পড়া যাচ্ছে না — Firebase-এ নতুন রুলস Publish হয়েছে কিনা দেখুন':(!rec?'এই Google অ্যাকাউন্ট এখনো স্টাফ হিসেবে যোগ হয়নি — নিচের UID টি অ্যাডমিনকে দিন, অ্যাডমিন টিম ট্যাবে যোগ করবেন':'এই অ্যাকাউন্টের অ্যাক্সেস চালু নেই — টিম ট্যাবে অ্যাক্সেস চালু করুন');if(!rec&&!rErr){const ub=ov.querySelector('#al-uid');if(ub){ub.style.display='block';ov.querySelector('#al-uidc').textContent=u.uid}}window.$staff=null;signOut(auth);return}
-  window.$staff={uid:u.uid,email:u.email||'',name:rec.name||'',perms:rec.perms};
+  window.$staff={uid:u.uid,email:u.email||'',name:rec.name||'',perms:rec.perms,title:rec.title||'',photo:rec.photo||''};
   _show(true);_chg();
   _unsub=onValue(ref(db,'staff/'+u.uid),sn=>{   /* অ্যাডমিন অনুমতি বদলালে/বন্ধ করলে সাথে সাথে কার্যকর */
     const r=sn.val();
     if(!_ok(r)){window.$staff=null;signOut(auth);return}
-    window.$staff={uid:u.uid,email:u.email||'',name:r.name||'',perms:r.perms};_chg();
+    window.$staff={uid:u.uid,email:u.email||'',name:r.name||'',perms:r.perms,title:r.title||'',photo:r.photo||''};_chg();
   },()=>{});
 });})();
 const storage=getStorage(app);
@@ -516,6 +531,22 @@ select.dd-input{appearance:none;-webkit-appearance:none;cursor:pointer}
 table thead th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3);font-weight:700}
 table tbody tr{transition:background .15s}
 table tbody tr:hover{background:var(--bg2)}
+</style>
+<style id="admin-pro-ui-2">
+/* ══ Admin Pro UI v2 — বাটন, ইনপুট, হোম টাইল, প্রোফাইল (শুধু স্টাইল) ══ */
+.btn-primary{border-radius:12px!important;box-shadow:0 8px 20px -10px var(--accent);transition:transform .15s,box-shadow .2s,filter .2s}
+.btn-primary:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.btn-primary:active{transform:translateY(0)}
+.btn-ghost{border-radius:12px!important;border:1px solid var(--border)!important;background:var(--card);transition:background .15s}
+.btn-ghost:hover{background:var(--bg2)}
+.dd-input{border-radius:12px!important;transition:border-color .2s,box-shadow .2s}
+.dd-input:focus{outline:none;border-color:var(--accent)!important;box-shadow:0 0 0 4px var(--accentL)}
+.hub-bar{border-radius:18px;padding:6px;background:var(--card);border:1px solid var(--border);box-shadow:0 8px 22px -14px rgba(0,0,0,.25)}
+.home-tile{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--border);box-shadow:0 10px 26px -16px rgba(0,0,0,.3);cursor:pointer;transition:transform .18s,box-shadow .2s;text-align:left}
+.home-tile:hover{transform:translateY(-3px);box-shadow:0 18px 36px -16px rgba(0,0,0,.35)}
+.home-tile-ic{width:48px;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:19px;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));flex:none;box-shadow:0 8px 18px -8px var(--accent)}
+.pro-avatar{position:relative;width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;display:flex;align-items:center;justify-content:center;font:800 24px sans-serif;overflow:hidden;flex:none;box-shadow:0 8px 20px -6px var(--accent)}
+.pro-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 </style>
 <style id="dd-admin-fix">
 /* ══ স্ক্রল বাগ ফিক্স ══
@@ -1232,6 +1263,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
   </div>
   <div x-show="staff" x-cloak class="mx-4 mb-3 px-3 py-2 rounded-xl" style="background:rgba(255,255,255,.07)"><p class="text-xs font-bold" style="color:#fff" x-text="staff?(staff.name||'স্টাফ'):''"></p><p class="text-xs" style="color:rgba(255,255,255,.45);word-break:break-all" x-text="staff?staff.email:''"></p></div>
   <nav class="flex-1 px-0 pb-4">
+    <button type="button" x-show="staff" x-cloak @click="goTab('shome')" class="nav-item" :class="activeTab==='shome'?'active':''"><i class="fa-solid fa-house w-4 text-center text-sm"></i><span>হোম</span></button>
     <template x-for="h in visibleHubs" :key="h.id">
       <button type="button" @click="goHub(h)" class="nav-item" :class="activeHub&&activeHub.id===h.id?'active':''">
         <i class="fa-solid w-4 text-center text-sm" :class="h.ic"></i><span x-text="h.label"></span>
@@ -1327,6 +1359,16 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
   </div>
   <!-- ══ স্টাফ ও অ্যাক্সেস (শুধু অ্যাডমিন) ══ -->
   <div x-show="activeTab==='team'&&!staff" x-cloak class="animate-fade-in">
+  <div class="dd-card p-4 mb-4" x-data="{p:(()=>{try{return JSON.parse(localStorage.getItem('dd_admin_profile')||'{}')}catch(e){return{}}})()}">
+    <p class="font-bold text-sm mb-3"><i class="fa-solid fa-id-badge mr-2" style="color:var(--accent)"></i>আমার প্রোফাইল (লগইন ও হোম পেজে দেখাবে)</p>
+    <div class="grid sm:grid-cols-3 gap-3">
+      <input class="dd-input" x-model="p.name" placeholder="নাম"/>
+      <input class="dd-input" x-model="p.title" placeholder="পদবি (যেমন: প্রধান অ্যাডমিন)"/>
+      <input class="dd-input" x-model="p.photo" placeholder="ছবির https লিংক"/>
+    </div>
+    <button type="button" class="btn-primary text-xs mt-3" @click="saveOwnProfile(p)"><i class="fa-solid fa-floppy-disk"></i> প্রোফাইল সেভ</button>
+    <p class="text-xs mt-2" style="color:var(--fg3)">প্রোফাইল এই ব্রাউজারে সেভ থাকে। অন্য ডিভাইসের লগইন স্ক্রিনে নাম ও পদবি লিংক থেকে আসবে।</p>
+  </div>
     <div class="dd-card p-4 mb-4 space-y-3">
       <p class="font-bold text-sm"><i class="fa-solid fa-user-plus mr-2" style="color:var(--accent)"></i>নতুন স্টাফ যোগ করুন</p>
       <p class="text-xs" style="color:var(--fg3)">স্টাফ লগইন স্ক্রিনে "Google দিয়ে লগইন" করলে তার UID দেখাবে। সেই UID এখানে দিয়ে অ্যাক্সেস দিন — তখন তাকে আলাদা পাসওয়ার্ড দিতে হবে না। UID ছাড়া জিমেইল ও পাসওয়ার্ড দিয়েও অ্যাকাউন্ট তৈরি করা যায়। শুধু আপনার দেওয়া অ্যাক্সেসগুলোই স্টাফ দেখতে পাবে।</p>
@@ -1334,6 +1376,8 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
         <input class="dd-input" x-model="team.form.name" placeholder="নাম"/>
         <input class="dd-input" type="email" x-model="team.form.email" placeholder="জিমেইল / ইমেইল"/>
         <input class="dd-input" :type="team.showPw?'text':'password'" x-model="team.form.pw" placeholder="পাসওয়ার্ড (UID না দিলে, কমপক্ষে ৬)" autocomplete="new-password"/>
+        <input class="dd-input" x-model="team.form.title" placeholder="পদবি (যেমন: সিইও, ম্যানেজার)"/>
+        <input class="dd-input sm:col-span-2" x-model="team.form.photo" placeholder="প্রোফাইল ছবির লিংক (https://…) — ঐচ্ছিক"/>
         <input class="dd-input sm:col-span-3" x-model="team.form.uid" placeholder="UID — স্টাফ Google দিয়ে লগইন করলে স্ক্রিনে যে UID দেখায় সেটা দিন (দিলে পাসওয়ার্ড লাগবে না)" autocomplete="off"/>
       </div>
       <label class="text-xs flex items-center gap-1" style="color:var(--fg3)"><input type="checkbox" x-model="team.showPw"/> পাসওয়ার্ড দেখান</label>
@@ -1344,7 +1388,9 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
       </div>
       <p class="text-xs font-semibold" x-show="team.err" style="color:#DC2626" x-text="team.err"></p>
       <div class="flex gap-2 flex-wrap">
-        <button type="button" @click="team.form.name='সিইও';team.form.email='anisur01709907223@gmail.com';team.form.perms={resell:true,rsorders:true};team.err=''" class="btn-ghost text-xs"><i class="fa-solid fa-user-tie"></i> সিইও প্রিসেট</button>
+        <button type="button" @click="team.form.name='সিইও';team.form.email='anisur01709907223@gmail.com';teamPreset('ceo');team.err=''" class="btn-ghost text-xs"><i class="fa-solid fa-user-tie"></i> সিইও প্রিসেট (সব সেকশন)</button>
+        <button type="button" @click="teamPreset('manager')" class="btn-ghost text-xs"><i class="fa-solid fa-user-gear"></i> ম্যানেজার প্রিসেট</button>
+        <button type="button" @click="teamPreset('support')" class="btn-ghost text-xs"><i class="fa-solid fa-headset"></i> সাপোর্ট প্রিসেট</button>
         <button type="button" @click="teamCreate()" :disabled="team.busy" class="btn-primary text-xs"><i class="fa-solid fa-user-check"></i><span x-text="team.busy?'তৈরি হচ্ছে…':'স্টাফ তৈরি করুন'"></span></button>
         <button type="button" x-show="team.orphan" @click="teamRetryOrphan()" class="btn-ghost text-xs">আবার সেভ</button>
       </div>
@@ -1356,13 +1402,14 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <p class="text-sm min-w-0"><b x-text="m.name||'(নাম নেই)'"></b> <span class="text-xs" style="color:var(--fg3);word-break:break-all" x-text="m.email"></span> <span class="text-xs font-bold px-2 py-0.5 rounded-full" :style="m.active===false?'background:#FEE2E2;color:#B91C1C':'background:#DCFCE7;color:#166534'" x-text="m.active===false?'বন্ধ':'চালু'"></span></p>
             <span class="flex gap-1 flex-wrap">
+              <button type="button" @click="teamCopyLink(m)" class="btn-ghost text-xs"><i class="fa-solid fa-link"></i> লগইন লিংক কপি</button>
               <button type="button" @click="teamSavePerms(m)" class="btn-primary text-xs">অ্যাক্সেস সেভ</button>
               <button type="button" @click="teamToggle(m)" class="btn-ghost text-xs" x-text="m.active===false?'চালু করুন':'বন্ধ করুন'"></button>
               <button type="button" @click="teamReset(m)" class="btn-ghost text-xs">পাসওয়ার্ড রিসেট ইমেইল</button>
               <button type="button" @click="teamRemove(m)" class="btn-ghost text-xs" style="color:#DC2626">মুছুন</button>
             </span>
           </div>
-          <div class="flex flex-wrap gap-x-4 gap-y-1 mt-2">
+          <details class="mt-2 text-xs"><summary class="font-bold cursor-pointer" style="color:var(--accent)">প্রোফাইল — পদবি ও ছবি</summary><div class="flex flex-wrap gap-2 mt-2"><input class="dd-input" style="max-width:200px" x-model="m.title" placeholder="পদবি"/><input class="dd-input" style="flex:1;min-width:200px" x-model="m.photo" placeholder="ছবির https লিংক"/><button type="button" @click="teamSaveProfile(m)" class="btn-primary text-xs">প্রোফাইল সেভ</button></div></details><div class="flex flex-wrap gap-x-4 gap-y-1 mt-2">
             <template x-for="p in staffPerms" :key="p.k"><label class="text-xs flex items-center gap-1"><input type="checkbox" x-model="m.perms[p.k]"/><span x-text="p.label"></span></label></template>
           </div>
         </div>
@@ -2022,7 +2069,38 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
     </div>
   </div>
 
+    <div x-show="activeTab==='shome'" x-cloak class="animate-fade-in">
+    <div class="dd-card p-5 mb-5 flex items-center gap-4 flex-wrap" style="border-radius:20px">
+      <div class="pro-avatar"><span x-text="myProfile.initial"></span><img x-show="myProfile.photo" :src="myProfile.photo" alt="" onerror="this.remove()"/></div>
+      <div class="flex-1 min-w-0">
+        <p class="text-xs font-semibold" style="color:var(--fg3)" x-text="myProfile.greet+' 👋'"></p>
+        <p class="font-display text-2xl leading-tight" style="color:var(--fg)" x-text="myProfile.name"></p>
+        <span class="inline-block mt-1.5 text-xs font-bold px-3 py-1 rounded-full" style="background:var(--accentL);color:var(--accent)" x-text="myProfile.title"></span>
+      </div>
+      <div class="text-right"><p class="text-xs" style="color:var(--fg3)">আজকের তারিখ</p><p class="text-sm font-bold" style="color:var(--fg)" x-text="new Date().toLocaleDateString('bn-BD',{weekday:'long',day:'numeric',month:'long',year:'numeric'})"></p></div>
+    </div>
+    <p class="font-bold text-sm mb-3" style="color:var(--fg)">আপনার সেকশনসমূহ — একটিতে ক্লিক করুন</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      <template x-for="h in visibleHubs" :key="h.id">
+        <button type="button" @click="goHub(h)" class="home-tile">
+          <span class="home-tile-ic"><i class="fa-solid" :class="h.ic"></i></span>
+          <span class="flex-1 min-w-0"><b class="block text-sm" style="color:var(--fg)" x-text="h.label"></b><small class="text-xs" style="color:var(--fg3)" x-text="h.tabs.length+'টি সেকশন'"></small></span>
+          <span x-show="hubBadge(h)>0" class="text-xs font-bold px-2 py-0.5 rounded-full text-white" style="background:#DC2626" x-text="hubBadge(h)"></span>
+        </button>
+      </template>
+    </div>
+    <p x-show="!visibleHubs.length" class="text-sm mt-4" style="color:var(--fg3)">এখনো কোনো সেকশনের অ্যাক্সেস দেওয়া হয়নি — অ্যাডমিনের সাথে যোগাযোগ করুন।</p>
+  </div>
   <div x-show="activeTab==='dashboard'" class="animate-fade-in">
+    <div class="dd-card p-5 mb-5 flex items-center gap-4 flex-wrap" style="border-radius:20px">
+      <div class="pro-avatar"><span x-text="myProfile.initial"></span><img x-show="myProfile.photo" :src="myProfile.photo" alt="" onerror="this.remove()"/></div>
+      <div class="flex-1 min-w-0">
+        <p class="text-xs font-semibold" style="color:var(--fg3)" x-text="myProfile.greet+' 👋'"></p>
+        <p class="font-display text-2xl leading-tight" style="color:var(--fg)" x-text="myProfile.name"></p>
+        <span class="inline-block mt-1.5 text-xs font-bold px-3 py-1 rounded-full" style="background:var(--accentL);color:var(--accent)" x-text="myProfile.title"></span>
+      </div>
+      <div class="text-right"><p class="text-xs" style="color:var(--fg3)">আজকের তারিখ</p><p class="text-sm font-bold" style="color:var(--fg)" x-text="new Date().toLocaleDateString('bn-BD',{weekday:'long',day:'numeric',month:'long',year:'numeric'})"></p></div>
+    </div>
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
       <div class="stat-card"><p class="text-xs font-bold uppercase tracking-widest mb-2" style="color:var(--fg3)">মোট পণ্য</p><p class="font-display text-4xl" style="color:var(--fg)" x-text="productCount"></p><i class="fa-solid fa-box absolute bottom-4 right-4 text-3xl opacity-10" style="color:var(--accent)"></i></div>
       <div class="stat-card"><p class="text-xs font-bold uppercase tracking-widest mb-2" style="color:var(--fg3)">মোট অর্ডার</p><p class="font-display text-4xl" style="color:var(--fg)" x-text="fbOrders.length"></p><i class="fa-solid fa-receipt absolute bottom-4 right-4 text-3xl opacity-10" style="color:var(--accent)"></i></div>
@@ -5581,6 +5659,7 @@ async applyAdjust(){
   ],
   can(k){return !this.staff||(this.staff.perms||{})[k]===true},
   canTab(t){
+    if(t==='shome')return !!this.staff;
     if(!this.staff)return t!=='mysubs';
     const P=this.staff.perms||{};
     if(t==='team'||t==='fbmeta'||t==='refpay'||t==='appcfg'||t==='signupguard')return false;
@@ -5590,7 +5669,7 @@ async applyAdjust(){
     return this.staffPerms.some(x=>P[x.k]===true&&x.tabs.includes(t));
   },
   get visibleHubs(){return this.hubs.map(h=>({...h,tabs:h.tabs.filter(t=>this.canTab(t))})).filter(h=>h.tabs.length)},
-  firstTab(){const h=this.visibleHubs[0];return h?h.tabs[0]:'dashboard'},
+  firstTab(){if(this.staff)return'shome';const h=this.visibleHubs[0];return h?h.tabs[0]:'dashboard'},
   get pendingSubs(){return this.fbSubs.filter(s=>s.status==='pending').sort((a,b)=>(b.submittedAt||0)-(a.submittedAt||0))},
   get reviewedSubs(){return this.fbSubs.filter(s=>s.status!=='pending').sort((a,b)=>(b.reviewedAt||0)-(a.reviewedAt||0)).slice(0,30)},
   get mySubsSorted(){return this.mySubs.slice().sort((a,b)=>(b.submittedAt||0)-(a.submittedAt||0))},
@@ -5632,7 +5711,7 @@ async applyAdjust(){
     T.busy=true;let uid=null;
     try{
       uid=uidIn||await window.$createStaffAuth(email,f.pw);
-      await window.$db.saveStaff(uid,{name,email,perms,active:true,createdAt:Date.now()});
+      await window.$db.saveStaff(uid,{name,email,perms,active:true,createdAt:Date.now(),title:String(f.title||'').trim().slice(0,60),photo:/^https:\/\//.test(f.photo||'')?String(f.photo).trim().slice(0,500):''});
       this.showToast('স্টাফ অ্যাকাউন্ট তৈরি হয়েছে ✅','success');
       T.form={name:'',email:'',pw:'',uid:'',perms:{}};T.orphan=null;
     }catch(e){
@@ -6916,6 +6995,38 @@ async applyAdjust(){
   get resellPopupPreviewDoc(){const c=String((this.settings&&this.settings.resellPopupHtml)||'');return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0}</style></head><body>'+c+'</body></html>'},
   get offerPreviewDoc(){const c=String((this.settings&&this.settings.offerHtml)||'');return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0}</style></head><body>'+c+'</body></html>'},
   // ══ Pro UI v10: রিসেলার অ্যাক্টিভেশন সারাংশ (ড্যাশবোর্ড) — শুধু পড়ার জন্য ══
+  // ══ Pro UI v2: প্রোফাইল, হোম, প্রিসেট, ব্যক্তিগত লিংক (আগের কোনো ফাংশন বদলায়নি) ══
+  get myProfile(){
+    this.profTick;
+    const s=this.staff;let p={};
+    if(s){p={name:s.name||s.email||'স্টাফ',title:s.title||'স্টাফ',photo:s.photo||''}}
+    else{try{p=JSON.parse(localStorage.getItem('dd_admin_profile')||'{}')||{}}catch(e){p={}}}
+    const name=String(p.name||(s?'স্টাফ':'অ্যাডমিন'));const h=new Date().getHours();
+    return{name:name,title:String(p.title||(s?'স্টাফ':'মেইন অ্যাডমিন')),photo:/^https:\/\//.test(p.photo||'')?p.photo:'',initial:(name.trim()[0]||'A').toUpperCase(),greet:h<12?'শুভ সকাল':h<17?'শুভ দুপুর':h<19?'শুভ বিকাল':'শুভ সন্ধ্যা'};
+  },
+  saveOwnProfile(p){
+    const o={name:String(p.name||'').trim().slice(0,60),title:String(p.title||'').trim().slice(0,60),photo:/^https:\/\//.test(p.photo||'')?String(p.photo).trim().slice(0,500):''};
+    try{localStorage.setItem('dd_admin_profile',JSON.stringify(o))}catch(e){}
+    this.profTick=(this.profTick||0)+1;this.showToast('প্রোফাইল সেভ হয়েছে ✅','success');
+  },
+  // প্রিসেট: সিইও = সব সেকশন; ম্যানেজার = প্রোডাক্ট/রিসেলিং/অর্ডার/ইন্টারন্যাশনাল; সাপোর্ট = শুধু রিসেলিং অর্ডার
+  teamPreset(k){
+    const all=this.staffPerms.map(x=>x.k);
+    const P={ceo:all,manager:['approve','catalog','resell','rsorders','intl'],support:['rsorders']};
+    const perms={};(P[k]||[]).forEach(x=>{if(all.includes(x))perms[x]=true});
+    this.team.form.perms=perms;this.team.err='';
+    this.team.form.title={ceo:'সিইও',manager:'ম্যানেজার',support:'রিসেলার সাপোর্ট'}[k]||this.team.form.title||'';
+  },
+  async teamSaveProfile(m){
+    try{await window.$db.updateStaff(m.fbKey,{title:String(m.title||'').trim().slice(0,60),photo:/^https:\/\//.test(m.photo||'')?String(m.photo).trim().slice(0,500):''});this.showToast('প্রোফাইল সেভ হয়েছে ✅','success')}catch(e){this.showToast('ব্যর্থ','error')}
+  },
+  // স্টাফের নিজস্ব লগইন লিংক: লিংকে ইমেইল ও পদবি আগে থেকে বসানো থাকে
+  teamCopyLink(m){
+    const q=new URLSearchParams({as:m.email||'',n:m.name||'',t:m.title||''});
+    const url=location.origin+location.pathname+'?'+q.toString();
+    const fallback=()=>prompt('এই লিংকটি কপি করুন:',url);
+    try{navigator.clipboard.writeText(url).then(()=>this.showToast('লগইন লিংক কপি হয়েছে ✅','success'),fallback)}catch(e){fallback()}
+  },
   get resellActiveCount(){return (this.fbResellers||[]).filter(r=>r.status==='approved').length},
   get resellPendingCount(){return (this.fbResellers||[]).filter(r=>r.status==='pending').length},
   get resellPendingList(){return (this.fbResellers||[]).filter(r=>r.status==='pending').sort((a,b)=>(Number(b.appliedAt||b.createdAt)||0)-(Number(a.appliedAt||a.createdAt)||0)).slice(0,6)},
