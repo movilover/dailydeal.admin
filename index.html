@@ -500,6 +500,23 @@ select.dd-input{appearance:none;-webkit-appearance:none;cursor:pointer}
 <style>.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;width:100%}.cat-grid>.dd-card{padding:10px 8px!important;display:flex;flex-direction:column;align-items:center;min-width:0}.cat-grid .cat-circle-admin{width:60px;height:60px;margin:0 auto 6px}.cat-grid .cat-icon-admin{font-size:22px}.cat-grid .cat-circle-admin:hover{transform:none}.cat-tb{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}</style>
 <style>.szc{padding:6px 12px;border-radius:99px;border:1.5px solid var(--border);background:var(--card);color:var(--fg);font:600 12px inherit;cursor:pointer}.szc.on{background:var(--accent);border-color:var(--accent);color:#fff}.paycard{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg2)}.paylogo{width:54px;height:54px;border-radius:12px;background:var(--card);border:1px solid var(--border);display:grid;place-items:center;flex:none;overflow:hidden;font-weight:800;color:var(--fg3)}.paylogo img{max-width:100%;max-height:100%;object-fit:contain}</style>
 
+<style id="admin-pro-ui">
+/* ══ Admin Pro UI v10 — শুধু ভিজ্যুয়াল স্টাইল; কোনো ফাংশন/ডেটা লজিক বদলায়নি ══ */
+.sidebar .nav-item{gap:12px;padding:9px 12px;margin:3px 8px;width:calc(100% - 16px);border-radius:14px;font-weight:600;font-size:14px;transition:background .2s,transform .15s}
+.sidebar .nav-item:hover{transform:translateX(2px)}
+.sidebar .nav-item>i.fa-solid{width:36px;height:36px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;flex:none;background:rgba(255,255,255,.07);color:rgba(255,255,255,.9);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);transition:transform .2s,background .2s}
+.sidebar .nav-item:hover>i.fa-solid{transform:scale(1.06);background:rgba(255,255,255,.14)}
+.sidebar .nav-item.active>i.fa-solid{background:rgba(255,255,255,.24);box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.sidebar .nav-item>span:not(.ml-auto){flex:1;min-width:0}
+.dd-card,.stat-card,.dd-card-sm{border-radius:16px!important;border-color:var(--border);box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 26px -14px rgba(0,0,0,.22)}
+.dd-card-sm{border-radius:14px!important}
+.stat-card{transition:transform .2s,box-shadow .2s}
+.stat-card:hover{transform:translateY(-2px);box-shadow:0 14px 30px -14px rgba(0,0,0,.3)}
+.modal-body{border-radius:22px!important;box-shadow:0 30px 80px -24px rgba(0,0,0,.5)}
+table thead th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3);font-weight:700}
+table tbody tr{transition:background .15s}
+table tbody tr:hover{background:var(--bg2)}
+</style>
 <style id="dd-admin-fix">
 /* ══ স্ক্রল বাগ ফিক্স ══
    আগে html,body-তে touch-action:pan-y ছিল — এটা ভেতরের টেবিল/ট্যাবের আড়াআড়ি (ডানে-বামে) স্ক্রল আটকে দিত।
@@ -540,6 +557,13 @@ html.sb-lock,html.sb-lock body{overflow:hidden!important;height:100%!important}
 <script>/* Render backend. Set renderUrl ONCE (e.g. 'https://your-app.onrender.com'); empty = integration disabled, site behaves exactly as before. */
 window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};</script>
 <script defer src="assets/security/site-security.js"></script>
+<style id="szp-css">.szp{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:16px;background:var(--card);border:1px solid var(--border)}.szp-s{font-size:11.5px;color:var(--fg3);margin:2px 0 0}
+.szp-grid{display:grid;grid-template-columns:1fr;gap:8px}@media(min-width:900px){.szp-grid{grid-template-columns:1fr 1fr}}
+.szp-row{padding:9px 10px;border-radius:13px;background:var(--bg2);border:1px solid var(--border)}
+.szp-rt{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;font-size:12.5px;color:var(--fg)}.szp-rt i{color:var(--accent);margin-right:4px}
+.szp-act{display:flex;gap:5px}.szp-act button{border:0;background:var(--card);border:1px solid var(--border);color:var(--fg2);border-radius:99px;padding:2px 9px;font-size:10.5px;font-weight:700;cursor:pointer}
+.szp-ch{display:flex;flex-wrap:wrap;gap:6px}.szp-row .szc{padding:5px 11px;font-size:12px}
+.szp-add{padding:10px;border-radius:13px;border:1px dashed var(--border)}.szp-addr{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.szp-addr .dd-input{flex:1;min-width:90px}</style>
 </head>
 <body :class="'theme-'+activeTheme" class="theme-light">
 
@@ -881,7 +905,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
           <div class="dd-card-sm p-3" x-show="viewOrder.prepaidAmount>0||viewOrder.paymentProof"><p class="dd-label">অগ্রিম পেমেন্ট ও আদায়</p>
             <p class="text-sm font-bold" style="color:#15803D" x-show="viewOrder.prepaidAmount>0"><span x-text="'অগ্রিম ৳'+viewOrder.prepaidAmount"></span> <span class="text-xs font-bold px-2 py-0.5 rounded-full" :style="viewOrder.fullPrepaid?'background:#DCFCE7;color:#15803D':'background:#FEF3C7;color:#B45309'" x-text="viewOrder.fullPrepaid?'ফুল পেমেন্ট':'আংশিক'"></span></p>
             <p class="text-xs mt-1" style="color:var(--fg3)" x-show="viewOrder.collectAmount!=null" x-text="'ডেলিভারিতে আদায় ৳'+viewOrder.collectAmount"></p>
-            <a x-show="viewOrder.paymentProof" :href="viewOrder.paymentProof" target="_blank" rel="noopener" class="text-xs font-bold px-2 py-1 rounded-lg inline-block mt-2" style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE"><i class="fa-solid fa-image mr-1"></i>পেমেন্ট প্রুফ দেখুন</a></div>
+            <a x-show="viewOrder.paymentProof" :href="viewOrder.paymentProof" target="_blank" rel="noopener" class="text-xs font-bold px-2 py-1 rounded-lg inline-block mt-2" style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE"><i class="fa-solid fa-image mr-1"></i>পেমেন্ট প্রুফ দেখুন</a><p class="text-xs mt-2" style="color:var(--fg2)" x-show="viewOrder.trxId">TrxID: <b class="font-mono" style="color:var(--fg)" x-text="viewOrder.trxId"></b></p><a x-show="viewOrder.paymentProof" :href="viewOrder.paymentProof" target="_blank" rel="noopener" class="block mt-2"><img :src="viewOrder.paymentProof" alt="পেমেন্ট স্ক্রিনশট" style="display:block;width:100%;max-height:320px;object-fit:contain;border-radius:14px;border:2px solid var(--border);background:#fff"/></a></div>
         </div>
         <div class="dd-card-sm p-3" x-show="viewOrder.orderType==='reseller'&&viewOrder.resellerPhone" :style="(viewOrder.dueState||_dueHeld(viewOrder))?'border-left:4px solid #DC2626;background:#FEF2F2':''">
           <p class="dd-label"><i class="fa-solid fa-hand-holding-dollar mr-1" style="color:#DC2626"></i>ডেলিভারি চার্জ পাওনা (রিসেলারের কাছে)</p>
@@ -2005,6 +2029,26 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
       <div class="stat-card"><p class="text-xs font-bold uppercase tracking-widest mb-2" style="color:var(--fg3)">ব্যবহারকারী</p><p class="font-display text-4xl" style="color:var(--accent)" x-text="totalUsers"></p><i class="fa-solid fa-users absolute bottom-4 right-4 text-3xl opacity-10" style="color:var(--accent)"></i></div>
       <div class="stat-card"><p class="text-xs font-bold uppercase tracking-widest mb-2" style="color:var(--fg3)">মোট রাজস্ব</p><p class="font-display text-3xl" style="color:var(--accent)" x-text="'৳'+totalRevenue.toLocaleString()"></p><i class="fa-solid fa-bangladeshi-taka-sign absolute bottom-4 right-4 text-3xl opacity-10" style="color:var(--accent)"></i></div>
     </div>
+    <div class="rounded-2xl p-5 mb-6" style="background:var(--card);border:1px solid var(--border);box-shadow:0 10px 26px -14px rgba(0,0,0,.22)">
+      <div class="flex flex-wrap items-center gap-3 mb-4">
+        <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-white flex-shrink-0" style="background:linear-gradient(135deg,#7C3AED,#EC4899)"><i class="fa-solid fa-user-check"></i></div>
+        <div class="flex-1 min-w-0"><p class="font-bold text-sm" style="color:var(--fg)">রিসেলার অ্যাকাউন্ট</p><p class="text-xs" style="color:var(--fg3)">অ্যাক্টিভ ও অ্যাক্টিভেশনের অপেক্ষায় (পেন্ডিং)</p></div>
+        <button type="button" @click="goTab('resellers')" class="text-xs font-bold px-3 py-2 rounded-xl" style="background:var(--accentL);color:var(--accent);border:none;cursor:pointer">সব দেখুন →</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="rounded-xl p-4" style="background:#DCFCE7"><p class="text-xs font-bold" style="color:#15803D">অ্যাক্টিভ রিসেলার</p><p class="font-display text-3xl" style="color:#166534" x-text="resellActiveCount"></p></div>
+        <div class="rounded-xl p-4" style="background:#FEF3C7"><p class="text-xs font-bold" style="color:#B45309">পেন্ডিং (অ্যাক্টিভ করা বাকি)</p><p class="font-display text-3xl" style="color:#92400E" x-text="resellPendingCount"></p></div>
+      </div>
+      <div x-show="resellPendingCount>0" class="mt-4 space-y-2">
+        <template x-for="r in resellPendingList" :key="r.fbKey">
+          <div class="flex items-center gap-3 p-3 rounded-xl" style="background:var(--bg2)">
+            <i class="fa-solid fa-hourglass-half" style="color:#B45309"></i>
+            <div class="flex-1 min-w-0"><p class="text-sm font-bold truncate" style="color:var(--fg)" x-text="r.shopName||r.name||r.fbKey"></p><p class="text-xs font-mono" style="color:var(--fg3)" x-text="r.fbKey"></p></div>
+            <button type="button" @click="goTab('resellers')" class="text-xs font-bold px-3 py-1.5 rounded-lg text-white" style="background:var(--accent);border:none;cursor:pointer">অ্যাক্টিভ করুন</button>
+          </div>
+        </template>
+      </div>
+    </div>
     <div x-show="pendingCount>0" class="rounded-2xl p-4 mb-6 flex items-center gap-3" style="background:var(--accentL);border:1.5px solid var(--accent)">
       <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:var(--accent)"><i class="fa-solid fa-bell text-white"></i></div>
       <div class="flex-1"><p class="font-bold text-sm" style="color:var(--accent)" x-text="pendingCount+' টি নতুন অর্ডার পেন্ডিং!'"></p></div>
@@ -2337,21 +2381,32 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
-            <div><label class="dd-label">ব্যাজ লেবেল</label><input class="dd-input" x-model="up.badge" placeholder="🔥 HOT, ✨ নতুন, সেল..."/></div>
-            <div class="space-y-2">
-  <label class="dd-label">সাইজ</label>
-  <input class="dd-input" x-model="up.sizes" placeholder="S, M, L, XL — কমা দিয়ে আলাদা করুন"/>
-  <p class="text-xs" style="color:var(--fg3)">ইংরেজি সাইজ (চাপ দিলে যোগ/বাদ হবে)</p>
-  <div class="flex flex-wrap gap-1.5"><template x-for="s in ['XS','S','M','L','XL','XXL','3XL','4XL','Free']" :key="s"><button type="button" @click="toggleSz(s)" class="szc" :class="hasSz(s)?'on':''" x-text="s"></button></template></div>
-  <p class="text-xs" style="color:var(--fg3)">নাম্বার সাইজ (প্যান্ট, জুতা, কিডস, বোরকা) — দ্রুত যোগ করুন</p>
-  <div class="flex flex-wrap gap-1.5"><template x-for="r in [['বোরকা ৪৮–৫৮',48,58,2],['বোরকা ৫০–৫৮',50,58,2],['প্যান্ট ২৮–৪২',28,42,2],['জুতা ৩৮–৪৫',38,45,1],['কিডস ১২–২০',12,20,1],['কিডস ২০–৩৪',20,34,2]]" :key="r[0]"><button type="button" @click="addSzRange(r[1],r[2],r[3])" class="szc" x-text="r[0]"></button></template></div>
-  <div class="flex gap-2 items-center"><input type="number" class="dd-input" x-model.number="up.szFrom" placeholder="থেকে"/><input type="number" class="dd-input" x-model.number="up.szTo" placeholder="পর্যন্ত"/><input type="number" class="dd-input" x-model.number="up.szStep" placeholder="ধাপ"/><button type="button" @click="addSzRange(up.szFrom,up.szTo,up.szStep)" class="szc on" style="white-space:nowrap">+ যোগ</button><button type="button" @click="up.sizes=''" class="szc">মুছুন</button></div>
-  <div class="rounded-xl p-3 mt-2" style="background:var(--bg2);border:1px dashed var(--border)">
-    <p class="text-xs font-bold" style="color:var(--fg2)"><i class="fa-solid fa-images mr-1"></i> কালার/ভ্যারিয়েন্ট = ছবি</p>
-    <p class="text-xs mt-1" style="color:var(--fg3)">আলাদা রঙ বা ডিজাইনের জন্য বাম পাশে সেই ছবিগুলো যোগ করুন। প্রতিটি ছবি একটি ভ্যারিয়েন্ট হিসেবে কাস্টমারের সামনে থাম্বনেইল আকারে আসবে — আলাদা করে রঙের নাম লেখার দরকার নেই।</p>
-  </div>
-</div>
+<div>
+            <label class="dd-label">ব্যাজ লেবেল</label><input class="dd-input" x-model="up.badge" placeholder="🔥 HOT, ✨ নতুন, সেল..."/>
+          </div>
+          <div class="szp" x-data="{groups:[{t:'ইংরেজি সাইজ',i:'fa-shirt',v:'XS,S,M,L,XL,XXL,3XL,4XL,Free'.split(',')},{t:'প্যান্ট (২৮–৪২)',i:'fa-person',v:'28,30,32,34,36,38,40,42'.split(',')},{t:'জুতা (৩৮–৪৫)',i:'fa-shoe-prints',v:'38,39,40,41,42,43,44,45'.split(',')},{t:'বোরকা (৪৮–৫৮)',i:'fa-user',v:'48,50,52,54,56,58'.split(',')},{t:'ছোট বাচ্চা (০–৩ বছর)',i:'fa-baby',v:'0-3M,3-6M,6-12M,1Y,2Y,3Y'.split(',')},{t:'শিশু (৪–৭ বছর)',i:'fa-child',v:'4Y,5Y,6Y,7Y'.split(',')},{t:'বাচ্চা (৮–১৪ বছর)',i:'fa-children',v:'8Y,9Y,10Y,11Y,12Y,13Y,14Y'.split(',')},{t:'কিশোর (১৫–২০ বছর)',i:'fa-user-graduate',v:'15Y,16Y,17Y,18Y,19Y,20Y'.split(',')}],custom:(()=>{try{return JSON.parse(localStorage.getItem('dd_admin_szcats')||'[]')}catch(e){return[]}})(),nn:'',nv:'',_p(s){return String(s||'').split(/[,\s]+/).map(x=>x.trim()).filter(Boolean)},sav(){try{localStorage.setItem('dd_admin_szcats',JSON.stringify(this.custom))}catch(e){}},addCat(){const n=this.nn.trim(),v=this._p(this.nv);if(!n||!v.length)return false;this.custom.push({t:n,i:'fa-tag',v:v});this.nn='';this.nv='';this.sav();return true},del(i){this.custom.splice(i,1);this.sav()}}">
+            <div class="szp-hd"><div><label class="dd-label" style="margin:0">সাইজ ক্যাটাগরি</label><p class="szp-s">যে ক্যাটাগরির সাইজ লাগবে তার চিপে চাপ দিন — চাপলে যোগ/বাদ হবে (Y = বছর, M = মাস)</p></div></div>
+            <input class="dd-input" x-model="up.sizes" placeholder="S, M, L, XL — কমা দিয়ে আলাদা করুন"/>
+            <div class="szp-grid">
+              <template x-for="g in [...groups,...custom]" :key="g.t">
+                <div class="szp-row">
+                  <div class="szp-rt"><span><i class="fa-solid" :class="g.i"></i> <b x-text="g.t"></b></span><span class="szp-act"><button type="button" @click="g.v.forEach(s=>{if(!hasSz(s))toggleSz(s)})">সব যোগ</button><button type="button" @click="g.v.forEach(s=>{if(hasSz(s))toggleSz(s)})">বাদ</button><button type="button" x-show="custom.includes(g)" @click="del(custom.indexOf(g))" title="ক্যাটাগরি মুছুন">🗑</button></span></div>
+                  <div class="szp-ch"><template x-for="s in g.v" :key="s"><button type="button" @click="toggleSz(s)" class="szc" :class="hasSz(s)?'on':''" x-text="s"></button></template></div>
+                </div>
+              </template>
+            </div>
+            <div class="szp-add">
+              <p class="szp-s" style="margin:0 0 6px"><b>নতুন সাইজ ক্যাটাগরি যোগ করুন</b> (এই ডিভাইসে সেভ থাকবে)</p>
+              <div class="szp-addr"><input class="dd-input" x-model="nn" placeholder="ক্যাটাগরির নাম"/><input class="dd-input" x-model="nv" placeholder="সাইজ — কমা দিয়ে, যেমন 21,22,23"/><button type="button" class="szc on" @click="addCat()||showToast('নাম ও সাইজ দিন','error')">+ যোগ</button></div>
+            </div>
+            <div class="szp-add">
+              <p class="szp-s" style="margin:0 0 6px"><b>সংখ্যার রেঞ্জ থেকে যোগ</b></p>
+              <div class="szp-addr"><input type="number" class="dd-input" x-model.number="up.szFrom" placeholder="থেকে"/><input type="number" class="dd-input" x-model.number="up.szTo" placeholder="পর্যন্ত"/><input type="number" class="dd-input" x-model.number="up.szStep" placeholder="ধাপ"/><button type="button" @click="addSzRange(up.szFrom,up.szTo,up.szStep)" class="szc on" style="white-space:nowrap">+ যোগ</button><button type="button" @click="up.sizes=''" class="szc">সব মুছুন</button></div>
+            </div>
+            <div class="rounded-xl p-3 mt-2" style="background:var(--bg2);border:1px dashed var(--border)">
+              <p class="text-xs font-bold" style="color:var(--fg2)"><i class="fa-solid fa-images mr-1"></i> কালার/ভ্যারিয়েন্ট = ছবি</p>
+              <p class="text-xs mt-1" style="color:var(--fg3)">আলাদা রঙ বা ডিজাইনের জন্য বাম পাশে সেই ছবিগুলো যোগ করুন। প্রতিটি ছবি একটি ভ্যারিয়েন্ট হিসেবে কাস্টমারের সামনে থাম্বনেইল আকারে আসবে — আলাদা করে রঙের নাম লেখার দরকার নেই।</p>
+            </div>
           </div>
 
           <div><label class="dd-label">পণ্যের বিবরণ / Description</label><textarea class="dd-input resize-none" rows="4" x-model="up.desc" placeholder="পণ্যের বিস্তারিত বিবরণ লিখুন..."></textarea></div>
@@ -6614,7 +6669,7 @@ async applyAdjust(){
         await window.$db.updateOrder(key,ex)}catch(e){console.warn('statusHistory',e)}
       if(status==='ডেলিভার্ড'){
         const order=this.fbOrders.find(o=>o.fbKey===key);
-        if(order)await this.creditReferralCommissions(order,key);
+        if(order){await this.creditReferralCommissions(order,key);try{await this.sendProfitInbox(order,key)}catch(e){console.warn("profit inbox",e)}}
       }
       if(status==='রিটার্ন'){const _ro=(this.fbOrders||[]).find(o=>o.fbKey===key);if(_ro)await this.applyReturnDue(_ro,key)}
       this.showToast('স্ট্যাটাস আপডেট! ✅','success')
@@ -6860,6 +6915,10 @@ async applyAdjust(){
   dueNet(r){return Math.round(((Number(r&&r.walletBalance)||0)-(Number(r&&r.deliveryDue)||0))*100)/100},
   get resellPopupPreviewDoc(){const c=String((this.settings&&this.settings.resellPopupHtml)||'');return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0}</style></head><body>'+c+'</body></html>'},
   get offerPreviewDoc(){const c=String((this.settings&&this.settings.offerHtml)||'');return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0}</style></head><body>'+c+'</body></html>'},
+  // ══ Pro UI v10: রিসেলার অ্যাক্টিভেশন সারাংশ (ড্যাশবোর্ড) — শুধু পড়ার জন্য ══
+  get resellActiveCount(){return (this.fbResellers||[]).filter(r=>r.status==='approved').length},
+  get resellPendingCount(){return (this.fbResellers||[]).filter(r=>r.status==='pending').length},
+  get resellPendingList(){return (this.fbResellers||[]).filter(r=>r.status==='pending').sort((a,b)=>(Number(b.appliedAt||b.createdAt)||0)-(Number(a.appliedAt||a.createdAt)||0)).slice(0,6)},
   get dueResellers(){return (this.fbResellers||[]).filter(r=>(Number(r.deliveryDue)||0)>0).sort((a,b)=>(Number(b.deliveryDue)||0)-(Number(a.deliveryDue)||0))},
   get totalResellerDue(){return (this.fbResellers||[]).reduce((s,r)=>s+(Number(r.deliveryDue)||0),0)},
   get dueRecoverable(){return this.dueResellers.reduce((s,r)=>s+Math.min(Number(r.walletBalance)||0,Number(r.deliveryDue)||0),0)},
@@ -6986,6 +7045,25 @@ async applyAdjust(){
       await this._dueLog(phone,{amount:0,dueDelta:amt,orderId:null,note:'ডেলিভারি চার্জ বকেয়া যোগ (অ্যাডমিন)'+(why.trim()?(' — '+why.trim()):'')});
       this.showToast('বকেয়া ৳'+amt+' যোগ হয়েছে','success');
     }catch(e){this.showToast('ব্যর্থ!','error')}
+  },
+  // ══ Pro UI v10: ডেলিভার্ড হলে রিসেলারের ইনবক্সে প্রফিটের বিস্তারিত বার্তা (প্রতি পণ্যভিত্তিক) ══
+  // হিসাব creditReferralCommissions-এর মতোই; এখানে শুধু বার্তা যায় (প্রতি অর্ডারে একবার, profitMsgAt দিয়ে নিশ্চিত)
+  async sendProfitInbox(order,key){
+    if(!order||order.orderType!=='reseller'||!order.resellerPhone||order.profitMsgAt)return;
+    const r=(this.fbResellers||[]).find(x=>x.fbKey===order.resellerPhone);
+    if(!r||r.status==='blocked'||r.status==='rejected')return;
+    const lines=[];let total=0;
+    (order.items||[]).forEach(it=>{
+      const qty=it.qty||1;
+      const p=((it.resellerSellPrice??it.price??0)-(it.resellerPrice||0))*qty;
+      total+=p;
+      lines.push('• '+(it.name||'পণ্য')+(qty>1?' ×'+qty:'')+' — ৳'+(Math.round(p*100)/100));
+    });
+    total=Math.round(total*100)/100;
+    if(!(total>0))return;
+    const text='অর্ডার #'+order.id+' ডেলিভার্ড ✅\nআপনার প্রফিট জমা হয়েছে: ৳'+total+'\n\n'+lines.join('\n')+'\n\nপ্রফিট আপনার ওয়ালেটে যোগ হয়েছে। আগের ডেলিভারি চার্জ বকেয়া থাকলে তা ওয়ালেট থেকে কাটা হতে পারে — বিস্তারিত ওয়ালেট হিস্ট্রিতে।';
+    await window.$db.pushResellerMessage({resellerPhone:order.resellerPhone,kind:'profit',amount:total,title:'প্রফিট ৳'+total+' জমা হয়েছে',text:text,timestamp:Date.now()});
+    await window.$db.updateOrder(key,{profitMsgAt:Date.now()});
   },
   async creditReferralCommissions(order,key){
     if((order.orderType!=='reseller'&&order.orderType!=='referral')||order.commissionCredited)return;
