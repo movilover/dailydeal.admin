@@ -2878,6 +2878,88 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
 
 
   <!-- ══ অর্ডার প্রসেসিং ══ -->
+  <!-- ══ সব পণ্যের তালিকা (সিরিয়াল অনুযায়ী) + সার্চ + ইউটিউব ভিডিও লিংক ══ -->
+  <div x-show="activeTab==='products'" x-cloak class="animate-fade-in space-y-3">
+    <div class="dd-card-sm p-3" style="border-left:4px solid var(--accent)">
+      <p class="text-xs" style="color:var(--fg2);line-height:1.7"><i class="fa-solid fa-circle-info mr-1" style="color:var(--accent)"></i>পণ্য খুঁজে নিয়ে নিচের ঘরে ইউটিউব লিংক বসিয়ে <b>সেভ</b> করুন। রিসেলাররা এই লিংক থেকে ভিডিও শেয়ার করতে পারবে।</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="relative flex-1" style="min-width:220px"><i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-xs" style="color:var(--fg3)"></i><input x-model="pl.q" class="dd-input pl-9" placeholder="পণ্যের নাম / সিরিয়াল নম্বর (#12) / SKU / ক্যাটাগরি"/></div>
+      <div class="sel-wrap" style="min-width:170px"><select x-model="pl.f" class="dd-input"><option value="all">সব পণ্য</option><option value="none">ভিডিও নেই</option><option value="ok">ভিডিও আছে</option></select></div>
+      <button type="button" class="btn-primary" x-show="vmDirtyKeys.length>0" :disabled="vm.busy" @click="vmSave()"><i class="fa-solid fa-floppy-disk mr-1"></i><span x-text="vm.busy?'সেভ হচ্ছে...':'সব সেভ করুন ('+vmDirtyKeys.length+')'"></span></button>
+    </div>
+    <p class="text-xs font-mono" style="color:var(--fg3)" x-text="'মোট: '+(fbProducts||[]).length+' · ভিডিও আছে: '+(fbProducts||[]).filter(p=>vmHas(p)).length+' · ভিডিও নেই: '+(fbProducts||[]).filter(p=>!vmHas(p)).length+' · দেখাচ্ছে: '+plList.length+' / '+plAll.length"></p>
+    <p class="text-xs font-bold" x-show="vm.msg" style="color:#DC2626" x-text="vm.msg"></p>
+    <div x-show="plAll.length===0" class="text-center py-12 text-sm" style="color:var(--fg3)"><i class="fa-solid fa-box-open text-4xl mb-3 opacity-30"></i><p>কোনো পণ্য পাওয়া যায়নি</p></div>
+    <template x-for="p in plList" :key="'pl'+p.fbKey">
+      <div class="dd-card-sm p-3 flex items-center gap-3 flex-wrap">
+        <div class="w-11 h-11 rounded-lg flex-shrink-0 overflow-hidden" style="background:var(--bg2)"><img :src="p.img||''" x-show="p.img" class="w-full h-full object-cover" alt="" loading="lazy"/></div>
+        <div class="flex-1" style="min-width:180px">
+          <p class="text-sm font-bold" style="color:var(--fg)"><span class="font-mono mr-1" style="color:var(--accent)" x-text="p.productId?'#'+p.productId:'—'"></span><span x-text="p.name||'(নামহীন)'"></span>
+            <span class="text-xs px-1.5 py-0.5 rounded ml-1" style="background:#F3E8FF;color:#7E22CE" x-show="p.resellOnly">রিসেলার-only</span></p>
+          <p class="text-xs" style="color:var(--fg3)" x-text="(p.cat||'—')+(p.sub?' › '+p.sub:'')+' · ৳'+(Number(p.price)||0)"></p>
+        </div>
+        <span class="text-xs px-2 py-0.5 rounded-full font-bold" :style="vmHas(p)?'background:#DCFCE7;color:#15803D':'background:var(--bg2);color:var(--fg3)'" x-text="vmHas(p)?'▶ ভিডিও আছে':'ভিডিও নেই'"></span>
+        <input class="dd-input" style="width:min(280px,100%);font-size:12px;padding:6px 10px" placeholder="https://youtu.be/..." :value="vmVal(p)" @input="vmSet(p,$event.target.value)" :style="vmState(p)==='bad'?'border-color:#DC2626':''"/>
+        <button type="button" class="btn-primary" x-show="vmDirtyKeys.includes(p.fbKey)" :disabled="vm.busy" @click="vmSave()"><i class="fa-solid fa-floppy-disk mr-1"></i> সেভ</button>
+        <button type="button" class="btn-ghost" @click="editProduct(p)"><i class="fa-solid fa-pen mr-1"></i> সম্পাদনা</button>
+      </div>
+    </template>
+    <div class="text-center" x-show="plAll.length>plList.length"><button type="button" class="btn-ghost" @click="pl.limit+=100"><i class="fa-solid fa-chevron-down mr-1"></i> আরও ১০০টি দেখুন (<span x-text="plAll.length-plList.length"></span> বাকি)</button></div>
+  </div>
+
+  <!-- ══ অর্ডার লিস্ট: সব অর্ডার / ডেলিভার্ড / বাতিল (এই মার্কআপ আগের ফাইলে ছিল না, তাই তালিকা দেখাত না) ══ -->
+  <div x-show="['orders','delivered','cancelled'].includes(activeTab)" x-cloak class="animate-fade-in space-y-3">
+    <div class="dd-card-sm p-3" style="border-left:4px solid var(--accent)"><p class="text-xs font-bold" style="color:var(--fg)" x-text="ordTabSummary()"></p></div>
+    <div class="flex flex-wrap items-center gap-2">
+      <template x-for="g in ordGrpList" :key="'og'+g.k">
+        <button type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold" style="cursor:pointer" :style="ordGrp===g.k?'background:var(--accent);color:#fff;border:1px solid var(--accent)':'background:var(--card);color:var(--fg2);border:1px solid var(--border)'" @click="ordGrp=g.k;ordSub='all'"><span x-text="g.t"></span> <span x-text="'('+g.n+')'"></span></button>
+      </template>
+    </div>
+    <div class="flex flex-wrap items-center gap-2" x-show="ordSubList.length>0">
+      <template x-for="s in ordSubList" :key="'os'+s.k">
+        <button type="button" class="px-3 py-1 rounded-lg text-xs font-bold" style="cursor:pointer" :style="ordSub===s.k?'background:var(--accentL);color:var(--accent);border:1px solid var(--accent)':'background:var(--card);color:var(--fg3);border:1px solid var(--border)'" @click="ordSub=s.k"><span x-text="s.t"></span> <span x-text="'('+s.n+')'"></span></button>
+      </template>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <template x-if="activeTab==='orders'">
+        <div class="flex flex-wrap gap-2">
+          <template x-for="st in ['সব','পেন্ডিং','প্রসেসিং','পাঠানো হচ্ছে']" :key="'oc'+st">
+            <button type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold" style="cursor:pointer" :style="oFilt===st?'background:var(--accent);color:#fff;border:1px solid var(--accent)':'background:var(--card);color:var(--fg2);border:1px solid var(--border)'" @click="oFilt=st"><span x-text="st"></span><span x-show="st!=='সব'" x-text="' ('+opCount(st)+')'"></span></button>
+          </template>
+        </div>
+      </template>
+      <input class="dd-input" style="max-width:280px;margin-left:auto" x-model="orderSearch" placeholder="অর্ডার আইডি / ফোন / নাম"/>
+      <label class="text-xs flex items-center gap-1 cursor-pointer" style="color:var(--fg2)" x-show="suspectCount>0"><input type="checkbox" x-model="orderSuspectOnly"/> সন্দেহজনক (<span x-text="suspectCount"></span>)</label>
+    </div>
+    <div x-show="filteredOrders.length===0" class="text-center py-12 text-sm" style="color:var(--fg3)"><i class="fa-solid fa-inbox text-4xl mb-3 opacity-30"></i><p>এখানে কোনো অর্ডার নেই</p></div>
+    <template x-for="o in filteredOrders" :key="'ol'+o.fbKey">
+      <div class="dd-card p-4 space-y-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <p class="font-bold text-sm" style="color:var(--fg)" x-text="'#'+o.id"></p>
+          <span class="text-xs px-2 py-0.5 rounded-full font-bold" :style="ordKindStyle(o)" x-text="ordKindText(o)"></span>
+          <span class="text-xs px-2 py-0.5 rounded-full font-bold" :class="chipCls(o.status)" x-text="o.status||'—'"></span>
+          <span class="text-xs" style="color:var(--fg3)" x-text="o.date||''"></span>
+          <p class="ml-auto font-bold text-sm" style="color:var(--accent)" x-text="'৳'+(Number(o.total)||0).toLocaleString()"></p>
+        </div>
+        <p class="text-xs" style="color:var(--fg2)"><i class="fa-solid fa-user mr-1"></i><span x-text="(o.customerName||'—')+' · '+(o.phone||'')"></span><span x-show="o.district" x-text="' · '+(o.district||'')"></span><span x-show="ordCountry(o)" x-text="' · '+ordCountry(o)"></span></p>
+        <p class="text-xs" style="color:var(--fg3)" x-text="ordItems(o).length+'টি পণ্য · ডেলিভারি চার্জ ৳'+(Number(o.shipping)||0)"></p>
+        <p class="text-xs font-bold" style="color:#DC2626" x-show="ordChargePending(o)">⚠️ ডেলিভারি চার্জ এখনো পাওয়া যায়নি</p>
+        <template x-if="o.orderType==='reseller'&&o.resellerPhone">
+          <p class="text-xs" style="color:var(--fg2)"><i class="fa-solid fa-store mr-1"></i><b x-text="getResellerName(o.resellerPhone)"></b> · <span class="font-mono" x-text="o.resellerPhone"></span></p>
+        </template>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" class="btn-primary" :disabled="op.busy===o.fbKey" x-show="ordGroup(o)==='active'&&o.status==='পেন্ডিং'" @click="opMove(o,'প্রসেসিং')"><i class="fa-solid fa-gears mr-1"></i> প্রসেসিংয়ে পাঠান</button>
+          <button type="button" class="btn-primary" :disabled="op.busy===o.fbKey" x-show="ordGroup(o)==='active'&&o.status==='প্রসেসিং'" @click="opMove(o,'পাঠানো হচ্ছে')"><i class="fa-solid fa-truck-fast mr-1"></i> পাঠানো হয়েছে</button>
+          <button type="button" class="btn-primary" :disabled="op.busy===o.fbKey" x-show="ordGroup(o)==='active'&&o.status==='পাঠানো হচ্ছে'" @click="opMove(o,'ডেলিভার্ড')"><i class="fa-solid fa-circle-check mr-1"></i> ডেলিভার্ড</button>
+          <button type="button" class="btn-ghost" style="color:#DC2626" :disabled="op.busy===o.fbKey" x-show="ordGroup(o)==='active'" @click="opCancel(o)"><i class="fa-solid fa-ban mr-1"></i> বাতিল</button>
+          <button type="button" class="btn-ghost" @click="viewOrder=o"><i class="fa-solid fa-eye mr-1"></i> বিস্তারিত</button>
+          <button type="button" class="btn-ghost" style="color:#DC2626" :disabled="op.busy===o.fbKey" x-show="ordGroup(o)!=='active'" @click="deleteOrder(o.fbKey)"><i class="fa-solid fa-trash mr-1"></i> সরান</button>
+        </div>
+      </div>
+    </template>
+  </div>
+
   <div x-show="activeTab==='ordproc'" x-cloak class="animate-fade-in space-y-3">
     <div class="dd-card-sm p-3" style="border-left:4px solid var(--accent)"><p class="text-xs" style="color:var(--fg2);line-height:1.7"><i class="fa-solid fa-circle-info mr-1" style="color:var(--accent)"></i>এখান থেকে অর্ডার প্রসেসিং → পাঠানো → ডেলিভার্ড ধাপে ধাপে এগিয়ে নিন। প্রতিটি ধাপে রিসেলারের ইনবক্সে স্বয়ংক্রিয় মেসেজ চলে যাবে। প্রসেসিং/শিপিংয়ের পর বাতিল করলে ডেলিভারি চার্জ (কাস্টমারের কাছ থেকে না নেওয়া থাকলে) রিসেলারের ওয়ালেট থেকে কাটা হবে; ব্যালেন্স না থাকলে মাইনাস (বাকি) থাকবে এবং পরের অর্ডারে এখানে দেখা যাবে।</p></div>
     <div class="flex flex-wrap items-center gap-2">
@@ -4422,7 +4504,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
   customColors:{accent:'#E8320A'},
   quickColors:['#E8320A','#7C3AED','#1D4ED8','#B8860B','#E8196A','#16A34A','#0EA5E9','#F97316','#EC4899','#14B8A6','#8B5CF6','#EF4444'],
 
-  dupModal:{open:false,prod:null,why:''},vm:{open:false,q:'',f:'none',draft:{},busy:false,msg:''},hc:{open:false,busy:false,pick:{}},bk:{open:false,busy:'',pct:0,msg:'',idx:[],err:'',health:{run:false,total:0,done:0,dead:[],checked:false},rs:{jsonName:'',zipNames:[],onlyDead:true,recreate:true,running:false,stop:false,done:0,total:0,ok:0,fail:0,fails:[],log:[]}},mig:{open:false,running:false,stop:false,scanned:false,docs:[],uniq:0,total:0,done:0,okUrls:0,failUrls:0,fails:[],log:[]},catModal:{open:false,editing:null,saving:false,uploadPct:0,form:{name:'',emoji:'',img:'',gender:'both',parent:'',section:''}},
+  dupModal:{open:false,prod:null,why:''},vm:{open:false,q:'',f:'none',draft:{},busy:false,msg:''},pl:{q:'',f:'all',limit:100},hc:{open:false,busy:false,pick:{}},bk:{open:false,busy:'',pct:0,msg:'',idx:[],err:'',health:{run:false,total:0,done:0,dead:[],checked:false},rs:{jsonName:'',zipNames:[],onlyDead:true,recreate:true,running:false,stop:false,done:0,total:0,ok:0,fail:0,fails:[],log:[]}},mig:{open:false,running:false,stop:false,scanned:false,docs:[],uniq:0,total:0,done:0,okUrls:0,failUrls:0,fails:[],log:[]},catModal:{open:false,editing:null,saving:false,uploadPct:0,form:{name:'',emoji:'',img:'',gender:'both',parent:'',section:''}},
   secModal:{open:false,editing:null,saving:false,uploadPct:0,form:{name:'',icon:'🛍️',color:'#6B7280',color2:'#9CA3AF',order:99,active:true,img:''}},
   notifModal:{open:false,editing:null,saving:false,form:{title:'',body:'',type:'general',icon:'fa-solid fa-bell',appLink:'',linkLabel:'',date:''}},
   cbModal:{open:false,editing:null,saving:false,form:{label:'',icon:'🛍️',color:'#E8320A',color2:'#FF6B45',action:'',cat:'',link:'',active:true}},
@@ -5262,9 +5344,7 @@ async applyAdjust(){
       window.$db.listenOrders(orders=>{this.fbOrders=orders.sort((a,b)=>new Date(b.timestamp||0)-new Date(a.timestamp||0));this._ordersLoaded=true;this._csSchedule();this._arSchedule();this._tmSchedule()});
       this._bgBoot=true;setTimeout(()=>{this._bgBoot=false},90000);
       this._refreshCounts();setInterval(()=>this._refreshCounts(),600000);
-      setTimeout(()=>this._loadHeavy(),120000);
-      this.$watch('activeTab',t=>{if(t!=='dashboard')this._loadHeavy()});
-      if(this.activeTab!=='dashboard')this._loadHeavy();
+      this._loadHeavy();
       window.$db.listenCategories(cats=>{this.fbCategories=cats;this.sortableCats=[...cats].sort((a,b)=>(a.order??99)-(b.order??99));this.$nextTick(()=>this.initSortable())});
       window.$db.listenSections(secs=>{this.fbSections=secs});
       window.$db.listenCustomButtons(btns=>{this.fbCustomButtons=btns});
@@ -5633,6 +5713,23 @@ async applyAdjust(){
   vmState(p){const v=String(this.vmVal(p)||'').trim();if(!v)return 'none';return this._ytId(v)?'ok':'bad'},
   get vmAll(){const q=String(this.vm.q||'').trim().toLowerCase();return (this.fbProducts||[]).filter(p=>p&&p.fbKey).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'bn')).filter(p=>{if(q&&!String(p.name||'').toLowerCase().includes(q))return false;const st=this.vmState(p);if(this.vm.f==='none')return st!=='ok';if(this.vm.f==='ok')return st==='ok';return true})},
   get vmList(){return this.vmAll.slice(0,300)},
+  get plAll(){
+    const q=String(this.pl.q||'').trim().toLowerCase();const qd=q.replace(/^#/,'');
+    const hasId=p=>p.productId!==undefined&&p.productId!==null&&p.productId!==''&&Number.isFinite(Number(p.productId));
+    return (this.fbProducts||[]).filter(p=>p&&p.fbKey).slice().sort((a,b)=>{
+      const ha=hasId(a),hb=hasId(b);
+      if(ha&&hb)return Number(a.productId)-Number(b.productId);
+      if(ha)return -1;if(hb)return 1;
+      return (Number(a.createdAt||a.timestamp)||0)-(Number(b.createdAt||b.timestamp)||0);
+    }).filter(p=>{
+      if(q){const hay=[p.name,p.productId,p.cat,p.sub,p.designSKU,p.affiliateProductId].map(x=>String(x==null?'':x).toLowerCase()).join(' ');
+        if(!hay.includes(q)&&!(qd&&String(p.productId)===qd))return false;}
+      if(this.pl.f==='none')return !this.vmHas(p);
+      if(this.pl.f==='ok')return this.vmHas(p);
+      return true;
+    });
+  },
+  get plList(){return this.plAll.slice(0,this.pl.limit)},
   get vmDirtyKeys(){return Object.keys(this.vm.draft).filter(k=>{const p=(this.fbProducts||[]).find(x=>x.fbKey===k);if(!p)return false;return String(this.vm.draft[k]||'').trim()!==String(p.videoUrl||'').trim()})},
   vmOpen(){this.vm.draft={};this.vm.msg='';this.vm.q='';this.vm.f='none';this.vm.open=true},
   async vmSave(){const keys=this.vmDirtyKeys;if(!keys.length){this.vm.msg='কোনো পরিবর্তন নেই';return}const bad=keys.filter(k=>{const v=String(this.vm.draft[k]||'').trim();return v&&!this._ytId(v)});if(bad.length){this.vm.msg=bad.length+'টি লিংক সঠিক নয় — লাল ঘর ঠিক করুন';this.showToast('ভুল ভিডিও লিংক আছে','error');return}const upd={};for(const k of keys){const v=String(this.vm.draft[k]||'').trim();upd['products/'+k+'/videoUrl']=v?this._ytNorm(v):'';upd['products/'+k+'/updatedAt']=new Date().toISOString()}this.vm.busy=true;try{await window.$db.multiUpdate(upd);for(const k of keys){const p=(this.fbProducts||[]).find(x=>x.fbKey===k);if(p)p.videoUrl=upd['products/'+k+'/videoUrl']}this.vm.draft={};this.vm.msg=keys.length+'টি পণ্যের ভিডিও সেভ হয়েছে ✅';this.showToast('ভিডিও লিংক সেভ ✅','success')}catch(e){this.vm.msg='সেভ ব্যর্থ';this.showToast('সেভ ব্যর্থ! '+(e&&e.message?e.message.slice(0,80):''),'error')}finally{this.vm.busy=false}},
