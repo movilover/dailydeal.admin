@@ -1518,6 +1518,89 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
       </template>
     </div>
   </div>
+  <!-- ══ নতুন পণ্য আপলোড (সাইট-ভিত্তিক দৃশ্যমানতা + ডেলিভারি চার্জ) ══ -->
+  <div x-show="activeTab==='upload'" x-cloak class="animate-fade-in">
+    <div class="grid lg:grid-cols-2 gap-4">
+      <div class="dd-card p-4 space-y-3">
+        <p class="font-bold text-sm" style="color:var(--fg)"><i class="fa-solid fa-box mr-2" style="color:var(--accent)"></i>পণ্যের তথ্য</p>
+        <div><label class="dd-label">পণ্যের নাম *</label><input class="dd-input" maxlength="150" x-model="up.name" placeholder="পণ্যের নাম"/></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="dd-label">বিক্রয়মূল্য (৳) *</label><input class="dd-input" type="number" min="0" x-model.number="up.price"/></div>
+          <div><label class="dd-label">আগের দাম (৳)</label><input class="dd-input" type="number" min="0" x-model.number="up.oldPrice"/></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="dd-label">ক্যাটাগরি *</label>
+            <select class="dd-input" x-model="up.cat"><option value="">— বেছে নিন —</option><template x-for="c in fbCategories.filter(c=>c&&c.name)" :key="c.fbKey||c.name"><option :value="c.name" x-text="c.name"></option></template></select></div>
+          <div><label class="dd-label">সেকশন</label>
+            <select class="dd-input" x-model="up.section"><option value="">— কোনোটি না —</option><template x-for="s in fbSections.filter(s=>s&&s.name)" :key="s.fbKey"><option :value="s.fbKey" x-text="s.name"></option></template></select></div>
+        </div>
+        <div><label class="dd-label">ছবি *</label>
+          <label class="btn-ghost text-xs cursor-pointer inline-flex"><i class="fa-solid fa-upload mr-1"></i>ছবি আপলোড<input type="file" accept="image/*" multiple class="hidden" @change="handleFiles($event.target.files,'A');$event.target.value=''"/></label>
+          <div class="flex gap-2 mt-2"><input class="dd-input" x-model="up.urlInput" placeholder="অথবা ছবির লিংক (https://...)"/><button type="button" class="btn-ghost text-xs" @click="addUrlImg()">যোগ</button></div>
+          <div class="flex gap-2 flex-wrap mt-2">
+            <template x-for="(im,k) in up.images" :key="k">
+              <div class="relative"><img :src="im.url||''" alt="" class="w-16 h-16 rounded-lg object-cover" style="background:var(--border)"/>
+                <span x-show="im.status==='uploading'" class="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-white rounded-lg" style="background:rgba(0,0,0,.45)" x-text="(im.prog||0)+'%'"></span>
+                <span x-show="im.status==='err'" class="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-white rounded-lg" style="background:rgba(185,28,28,.7)">ব্যর্থ</span>
+                <button type="button" @click="up.images.splice(k,1)" class="absolute -top-1 -right-1 w-5 h-5 rounded-full text-white text-[10px]" style="background:#DC2626">×</button></div>
+            </template>
+          </div>
+        </div>
+        <div><label class="dd-label">সাইজ (কমা দিয়ে)</label><input class="dd-input" x-model="up.sizes" placeholder="M, L, XL"/></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="dd-label">জেন্ডার</label><select class="dd-input" x-model="up.gender"><option value="both">সবার জন্য</option><option value="men">পুরুষ</option><option value="women">মহিলা</option></select></div>
+          <div><label class="dd-label">ব্যাজ</label><input class="dd-input" x-model="up.badge" placeholder="যেমন: নতুন"/></div>
+        </div>
+        <div><label class="dd-label">বিবরণ</label><textarea class="dd-input" rows="3" x-model="up.desc"></textarea></div>
+        <div><label class="dd-label">ইউটিউব ভিডিও লিংক</label><input class="dd-input" x-model="up.videoUrl"/></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="dd-label">SKU</label><input class="dd-input" x-model="up.designSKU"/></div>
+          <div><label class="dd-label">অ্যাফিলিয়েট ID</label><input class="dd-input" x-model="up.affiliateId"/></div>
+        </div>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" x-model="up.isEid"/> ঈদ কালেকশনে দেখাবে</label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" x-model="up.active"/> পণ্য সক্রিয় (সাইটে দেখাবে)</label>
+      </div>
+
+      <div class="space-y-4">
+        <div class="dd-card p-4 space-y-3">
+          <p class="font-bold text-sm" style="color:var(--fg)"><i class="fa-solid fa-eye mr-2" style="color:var(--accent)"></i>এই পণ্য কোথায় দেখাবে?</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" @click="up.resellOnly=false" class="btn-ghost text-xs" :style="!up.resellOnly?'background:var(--accent);color:#fff':''"><i class="fa-solid fa-store mr-1"></i>নরমাল সাইটে আপলোড</button>
+            <button type="button" @click="up.resellOnly=true;up.resellEnabled=true" class="btn-ghost text-xs" :style="up.resellOnly?'background:var(--accent);color:#fff':''"><i class="fa-solid fa-user-tie mr-1"></i>শুধু রিসেলিং সাইটে</button>
+          </div>
+          <p class="text-xs" style="color:var(--fg3)" x-text="up.resellOnly?'শুধু রিসেলিং সাইটে দেখাবে। নরমাল ইউজারদের সাইটে এই পণ্য দেখাবে না।':'নরমাল সাইটে দেখাবে। রিসেলিং চালু থাকলে রিসেলিং সাইটেও দেখাবে।'"></p>
+        </div>
+
+        <div class="dd-card p-4 space-y-3">
+          <p class="font-bold text-sm" style="color:var(--fg)"><i class="fa-solid fa-user-tag mr-2" style="color:var(--accent)"></i>রিসেলিং</p>
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" :disabled="up.resellOnly" x-model="up.resellEnabled"/> রিসেলিং সাইটে বিক্রির জন্য দেখাবে</label>
+          <div class="grid grid-cols-2 gap-3" x-show="up.resellEnabled||up.resellOnly">
+            <div><label class="dd-label">রিসেলার দাম (৳) *</label><input class="dd-input" type="number" min="0" x-model.number="up.resellerPrice"/></div>
+            <div><label class="dd-label">সাজেস্টেড/মার্কেট দাম (৳)</label><input class="dd-input" type="number" min="0" x-model.number="up.marketPrice"/></div>
+            <div><label class="dd-label">কমিশন ১ (৳)</label><input class="dd-input" type="number" min="0" x-model.number="up.genCommission1"/></div>
+            <div><label class="dd-label">কমিশন ২ (৳)</label><input class="dd-input" type="number" min="0" x-model.number="up.genCommission2"/></div>
+            <div><label class="dd-label">কমিশন ৩ (৳)</label><input class="dd-input" type="number" min="0" x-model.number="up.genCommission3"/></div>
+          </div>
+        </div>
+
+        <div class="dd-card p-4 space-y-3">
+          <p class="font-bold text-sm" style="color:var(--fg)"><i class="fa-solid fa-truck-fast mr-2" style="color:var(--accent)"></i>ডেলিভারি চার্জ (নরমাল সাইট)</p>
+          <select class="dd-input" x-model="up.delMode"><option value="default">সাইট ডিফল্ট (ঢাকা/বাইরে — শিপিং চার্জ থেকে)</option><option value="fixed">এই পণ্যের নির্দিষ্ট চার্জ</option><option value="free">ফ্রি ডেলিভারি</option></select>
+          <div x-show="up.delMode==='fixed'" class="space-y-2">
+            <label class="dd-label">চার্জ (৳)</label>
+            <input class="dd-input" type="number" min="0" x-model.number="up.delFee"/>
+            <div class="flex flex-wrap gap-2"><template x-for="v in [40,60,80,100,120,150,200]" :key="v"><button type="button" class="btn-ghost text-xs" @click="up.delFee=v" x-text="'৳'+v"></button></template></div>
+          </div>
+        </div>
+
+        <div class="dd-card p-4 space-y-2">
+          <p class="text-xs" style="color:#DC2626" x-show="up.saveErr" x-text="up.saveErr"></p>
+          <button type="button" class="btn-primary w-full" @click="saveProduct()" :disabled="up.saving"><i class="fa-solid fa-floppy-disk mr-1"></i><span x-text="up.saving?'সেভ হচ্ছে...':(up.editKey?'পণ্য আপডেট করুন':'পণ্য সেভ করুন')"></span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ══ প্রোডাক্ট অ্যাপ্রুভাল (স্টাফের জমা দেওয়া পণ্য) ══ -->
   <div x-show="activeTab==='subs'" x-cloak class="animate-fade-in">
     <div class="dd-card p-4 mb-4">
@@ -4066,6 +4149,12 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
       </div>
 
       <div class="dd-card p-4 space-y-3">
+        <p class="font-bold text-sm" style="color:var(--fg)"><i class="fa-solid fa-link mr-2" style="color:var(--accent)"></i>রিসেলিং: লিংকের মেয়াদ অপশন</p>
+        <p class="text-xs" style="color:var(--fg3)">রিসেলার যে সময়ের লিংক বানাতে পারবে — মিনিটে, কমা দিয়ে (১ দিন = 1440)। সর্বোচ্চ ৬টি। ফাঁকা রাখলে ডিফল্ট: 15, 30, 60, 1440</p>
+        <input class="dd-input" :value="(settings.linkDurations&&settings.linkDurations.length?settings.linkDurations:[15,30,60,1440]).join(', ')" @change="settings.linkDurations=String($event.target.value).split(/[,\s]+/).map(Number).filter(n=>n>=1&&n<=1440).slice(0,6)" placeholder="15, 30, 60, 1440"/>
+        <button @click="saveSettings()" class="btn-primary">সেভ করুন</button>
+      </div>
+      <div class="dd-card p-4 space-y-3">
         <p class="font-bold text-sm flex items-center gap-2" style="color:var(--fg)"><i class="fa-solid fa-truck" style="color:var(--accent)"></i>শিপিং চার্জ</p>
         <p class="text-xs" style="color:var(--fg3)">ইউজার সাইট ও Rules এই দুই মান থেকে চার্জ নেয়। খালি/অসম্ভব হলে ফলব্যাক ৮০/১৫০। <b>সেভ করার আগে ইউজার সাইট আপডেট করা থাকতে হবে</b> (Rules আপডেটের ক্রম: ডিপ্লয় গাইড দেখুন)।</p>
         <div class="grid grid-cols-2 gap-3">
@@ -4371,7 +4460,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
     name:'',price:0,oldPrice:0,desc:'',videoUrl:'',badge:'',sizes:'',designSKU:'',affiliateId:'',dupOk:false,szFrom:'',szTo:'',szStep:2,
     section:'',cat:'',gender:'',
     promoCode:'',promoDesc:'',promoDiscountPct:0,
-    resellEnabled:false,resellerPrice:0,marketPrice:0,genCommission1:0,genCommission2:0,genCommission3:0,
+    resellEnabled:false,resellOnly:false,delMode:'default',delFee:0,resellerPrice:0,marketPrice:0,genCommission1:0,genCommission2:0,genCommission3:0,
     vendorId:'',
     isEid:false,active:true,
     saving:false,saveErr:'',
@@ -5349,7 +5438,7 @@ async applyAdjust(){
       editKey:null, postFb:false,
       name:'',price:0,oldPrice:0,desc:'',videoUrl:'',badge:'',sizes:'',designSKU:'',affiliateId:'',dupOk:false,szFrom:'',szTo:'',szStep:2,
       section:'',cat:'',intl:false,intlKey:'',newIntlCat:'',_ic:'',_is:'',gender:'',promoCode:'',promoDesc:'',promoDiscountPct:0,
-      resellEnabled:false,resellerPrice:0,marketPrice:0,genCommission1:0,genCommission2:0,genCommission3:0,
+      resellEnabled:false,resellOnly:false,delMode:'default',delFee:0,resellerPrice:0,marketPrice:0,genCommission1:0,genCommission2:0,genCommission3:0,
       vendorId:'',
       isEid:false,active:true,saving:false,saveErr:'',
       images:[],carIdx:0,
@@ -5369,7 +5458,7 @@ async applyAdjust(){
       sizes:(p.sizes||[]).join(', '),designSKU:p.designSKU||'',affiliateId:p.affiliateProductId||'',dupOk:false,szFrom:'',szTo:'',szStep:2,
       section:p.section||p.sectionId||'',cat:p.cat||'',intl:!!p.intl,_ic:p.intlCat||'',_is:p.intlSub||'',intlKey:p.intl?this._intlKeyOf(p):'',newIntlCat:'',gender:p.gender||'',
       promoCode:p.promoCode||'',promoDesc:p.promoDesc||'',promoDiscountPct:p.promoDiscountPct||0,
-      resellEnabled:p.resellEnabled||false,resellerPrice:p.resellerPrice||0,marketPrice:p.marketPrice||0,
+      resellOnly:!!p.resellOnly,delMode:(p.delivery&&p.delivery.mode)||'default',delFee:Number(p.delivery&&p.delivery.fee)||0,resellEnabled:p.resellEnabled||false,resellerPrice:p.resellerPrice||0,marketPrice:p.marketPrice||0,
       genCommission1:p.genCommission1||0,genCommission2:p.genCommission2||0,genCommission3:p.genCommission3||0,
       vendorId:p.vendorId||'',
       isEid:p.isEidCollection||false,active:p.active!==false,
@@ -5559,6 +5648,9 @@ async applyAdjust(){
     if(String(this.up.videoUrl||'').trim()&&!this._ytId(this.up.videoUrl)){this.up.saveErr='ইউটিউব ভিডিও লিংকটি সঠিক নয় (youtube.com বা youtu.be লিংক দিন)';return;}
     const skipDup=this.up.dupOk;this.up.dupOk=false;
     if(!skipDup){const d=this._findDup();if(d){this.dupModal={open:true,prod:d.p,why:d.why};return}}
+    if(this.up.resellOnly)this.up.resellEnabled=true;
+    if(this.up.resellOnly&&!(Number(this.up.resellerPrice)>0)){this.up.saveErr='শুধু রিসেলিং সাইটের পণ্যে রিসেলার দাম দিন!';return;}
+    if(this.up.delMode==='fixed'&&(this.up.delFee===''||this.up.delFee===null||!(Number(this.up.delFee)>=0))){this.up.saveErr='ডেলিভারি চার্জ সঠিক সংখ্যা দিন (০ বা তার বেশি)';return;}
     const imgs=this.up.images.filter(i=>i.url&&i.status!=='err').map(i=>i.url);
     const data={
       name:this.up.name.trim(),
@@ -5572,6 +5664,8 @@ async applyAdjust(){
       designSKU:(this.up.designSKU||'').trim(),affiliateProductId:(this.up.affiliateId||'').trim(),
       promoCode:this.up.promoCode||null,promoDesc:this.up.promoDesc||null,promoDiscountPct:this.up.promoDiscountPct||0,
       resellEnabled:this.up.resellEnabled||false,
+      resellOnly:!!this.up.resellOnly,
+      delivery:this.up.delMode==='fixed'?{mode:'fixed',fee:Math.max(0,Math.round(Number(this.up.delFee)||0))}:(this.up.delMode==='free'?{mode:'free',fee:0}:null),
       resellerPrice:this.up.resellEnabled?(Number(this.up.resellerPrice)||0):0,
       marketPrice:this.up.resellEnabled?(Number(this.up.marketPrice)||0):0,
       genCommission1:this.up.resellEnabled?(Number(this.up.genCommission1)||0):0,
@@ -5603,7 +5697,7 @@ async applyAdjust(){
       const _fbKey=await window.$db.saveProduct(data,this.up.editKey||null);const _fbPost=!!this.up.postFb;
       this.showToast(this.up.editKey?'পণ্য আপডেট! ✅':'পণ্য সেভ! ✅','success');
       const _wi=!!this.up.intl;this.resetUp();if(_fbPost){try{this.fbmPostAsync(_fbKey,data.name)}catch(_e){}}
-      this.activeTab=_wi?'sup_intl':'products';
+      this.activeTab=_wi?'sup_intl':'dashboard';
     }catch(e){this.up.saveErr='সেভ ব্যর্থ: '+(e.message||'')}
     this.saving=false;this.up.saving=false;
   },
