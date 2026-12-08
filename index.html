@@ -282,6 +282,7 @@ window.$db={
   pushWalletTx:async(data)=>{const r=push(ref(db,'walletTx'));await set(r,data);return r.key},
   // Reseller Inbox — admin sends messages to resellers (NEW)
   pushResellerMessage:async(data)=>{const r=push(ref(db,'resellerMessages'));await set(r,data);return r.key},
+  pushUserNotif:async(uid,data)=>{const r=push(ref(db,'userNotifs/'+uid));await set(r,data);return r.key},
   // ৭ দিনের পুরনো ইনবক্স মেসেজ ফায়ারবেস থেকে মুছে ফেলা (স্টোরেজ বাঁচাতে)
   purgeOldMsgs:async(path,lim)=>{
     const v=await new Promise((res,rej)=>onValue(ref(db,path),s=>res(s.val()),rej,{onlyOnce:true}));if(!v)return 0;
@@ -1029,6 +1030,14 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
           <p class="text-xs" style="color:var(--fg3);line-height:1.7" x-show="!viewOrder.dueState&&!_dueHeld(viewOrder)">কোনো পাওনা ধরা নেই। অর্ডার ফেরত এলে স্ট্যাটাসে "রিটার্ন" দিন — ডেলিভারি চার্জ রিসেলার থেকে কাটা হবে।</p>
           <button type="button" x-show="!viewOrder.dueState" @click="dueFromOrder(viewOrder)" class="mt-2 text-xs font-bold px-3 py-1.5 rounded-xl" style="background:#DC2626;color:#fff;border:none;cursor:pointer"><i class="fa-solid fa-plus mr-1"></i>ডেলিভারি চার্জ পাওনা ধরুন</button>
         </div>
+        <div class="dd-card-sm p-3 space-y-2" style="border:1.5px solid var(--accent)">
+          <p class="dd-label"><i class="fa-solid fa-paper-plane mr-1" style="color:var(--accent)"></i>কাস্টমারকে মেসেজ পাঠান (ইনবক্স + লাইভ আপডেট)</p>
+          <p class="text-[11px] font-semibold" style="color:#B45309" x-show="!viewOrder.uid||viewOrder.orderType==='reseller'">⚠ এই অর্ডারে কাস্টমারের ইনবক্স আইডি নেই — মেসেজ শুধু অর্ডার ট্র্যাকিং পেজে দেখাবে।</p>
+          <div class="flex flex-wrap gap-1.5"><template x-for="k in msgKinds" :key="k.id"><button type="button" @click="msgPick(k)" class="px-2.5 py-1 rounded-full text-[11px] font-bold" :style="msgM.kind===k.id?'background:var(--accent);color:#fff;border:none':'background:var(--bg2);color:var(--fg2);border:none'" x-text="k.label"></button></template></div>
+          <textarea class="dd-input resize-none" rows="3" x-model="msgM.text" placeholder="মেসেজ লিখুন — যেমন: কেন রিজেক্ট হয়েছে, কাস্টমার কেন নেয়নি ইত্যাদি"></textarea>
+          <button type="button" @click="sendOrderMsg(viewOrder)" :disabled="msgM.busy" class="btn-primary w-full" style="justify-content:center"><i class="fa-solid fa-paper-plane mr-1"></i><span x-text="msgM.busy?'পাঠানো হচ্ছে...':'মেসেজ পাঠান'"></span></button>
+          <p class="text-[11px]" style="color:var(--fg3)">মেসেজ কাস্টমারের ইনবক্সে অর্ডার আইডিসহ যাবে এবং অর্ডারের লাইভ আপডেটে দেখাবে। ৫ দিন পর Firebase থেকে নিজে মুছে যাবে।</p>
+        </div>
         <div class="dd-card-sm p-3 space-y-3">
           <p class="dd-label"><i class="fa-solid fa-truck-fast mr-1" style="color:var(--accent)"></i>কুরিয়ার ও ট্র্যাকিং</p>
           <div class="flex flex-wrap gap-1.5"><template x-for="s in ['প্রসেসিং','পাঠানো হচ্ছে','ডেলিভার্ড','রিটার্ন']" :key="s"><button type="button" @click="updateOrderStatus(viewOrder.fbKey,s);viewOrder.status=s" class="px-3 py-1.5 rounded-full text-xs font-bold" :style="viewOrder.status===s?'background:var(--accent);color:#fff;border:none':'background:var(--bg2);color:var(--fg2);border:none'" x-text="s"></button></template></div>
@@ -1081,6 +1090,23 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
         <button @click="deleteOrder(viewOrder.fbKey);orderDetailOpen=false" class="btn-danger w-full" style="justify-content:center"><i class="fa-solid fa-trash"></i> অর্ডার মুছুন</button>
       </div>
     </template>
+  </div>
+</div>
+
+<!-- ORDER REJECT MODAL -->
+<div x-show="rejM.open" x-cloak class="modal-overlay" style="z-index:330" @click.self="rejM.open=false">
+  <div class="modal-body p-6">
+    <div class="flex items-center justify-between mb-4">
+      <p class="font-display text-xl" style="color:#DC2626"><i class="fa-solid fa-circle-xmark mr-2"></i><span x-text="'অর্ডার #'+(rejM.o?rejM.o.id:'')+' রিজেক্ট'"></span></p>
+      <button @click="rejM.open=false" class="btn-ghost w-8 h-8 p-0 flex items-center justify-center rounded-xl"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <p class="text-xs mb-2" style="color:var(--fg3)">কারণটি কাস্টমারের ইনবক্স ও অর্ডারের লাইভ আপডেটে দেখাবে।</p>
+    <div class="flex flex-wrap gap-1.5 mb-2"><template x-for="r in rejReasons" :key="r"><button type="button" @click="rejM.reason=r" class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA" x-text="r"></button></template></div>
+    <textarea class="dd-input resize-none" rows="3" x-model="rejM.reason" placeholder="রিজেক্টের কারণ লিখুন (নিজের লেখাও দিতে পারেন)"></textarea>
+    <div class="flex gap-3 mt-4">
+      <button @click="doReject()" :disabled="rejM.busy" class="btn-primary flex-1" style="justify-content:center;background:#DC2626"><i class="fa-solid fa-xmark mr-1"></i><span x-text="rejM.busy?'হচ্ছে...':'রিজেক্ট করুন'"></span></button>
+      <button @click="rejM.open=false" class="btn-ghost">বাতিল</button>
+    </div>
   </div>
 </div>
 
@@ -2409,12 +2435,12 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
               <template x-if="o.status==='পেন্ডিং'"><button type="button" class="oc2-b ok" @click="updateOrderStatus(o.fbKey,'প্রসেসিং')"><i class="fa-solid fa-check"></i> কনফার্ম</button></template>
               <template x-if="o.status==='প্রসেসিং'"><button type="button" class="oc2-b ok" @click="updateOrderStatus(o.fbKey,'পাঠানো হচ্ছে')"><i class="fa-solid fa-truck-fast"></i> পাঠান</button></template>
               <template x-if="o.status==='পাঠানো হচ্ছে'"><button type="button" class="oc2-b ok" @click="updateOrderStatus(o.fbKey,'ডেলিভার্ড')"><i class="fa-solid fa-circle-check"></i> ডেলিভার্ড</button></template>
-              <template x-if="o.status==='পেন্ডিং'||o.status==='প্রসেসিং'"><button type="button" class="oc2-b no" @click="if(confirm('অর্ডার #'+o.id+' রিজেক্ট (বাতিল) করবেন?'))updateOrderStatus(o.fbKey,'বাতিল')"><i class="fa-solid fa-xmark"></i> রিজেক্ট</button></template>
+              <template x-if="o.status==='পেন্ডিং'||o.status==='প্রসেসিং'"><button type="button" class="oc2-b no" @click="askReject(o)"><i class="fa-solid fa-xmark"></i> রিজেক্ট</button></template>
               <template x-if="o.status==='পাঠানো হচ্ছে'"><button type="button" class="oc2-b no" @click="if(confirm('অর্ডার #'+o.id+' রিটার্ন হিসেবে চিহ্নিত করবেন?'))updateOrderStatus(o.fbKey,'রিটার্ন')"><i class="fa-solid fa-rotate-left"></i> রিটার্ন</button></template>
               <button type="button" class="oc2-b vw" @click="viewOrder=o;orderDetailOpen=true"><i class="fa-solid fa-eye"></i> বিস্তারিত</button>
             </div>
             <div class="oc2-ft">
-              <select @change="updateOrderStatus(o.fbKey,$event.target.value)" :value="o.status" class="oc2-sel"><option>পেন্ডিং</option><option>প্রসেসিং</option><option>পাঠানো হচ্ছে</option><option>ডেলিভার্ড</option><option>বাতিল</option><option>রিটার্ন</option></select>
+              <select @change="$event.target.value==='বাতিল'?(askReject(o),$event.target.value=o.status):updateOrderStatus(o.fbKey,$event.target.value)" :value="o.status" class="oc2-sel"><option>পেন্ডিং</option><option>প্রসেসিং</option><option>পাঠানো হচ্ছে</option><option>ডেলিভার্ড</option><option>বাতিল</option><option>রিটার্ন</option></select>
               <button type="button" class="oc2-del" @click="deleteOrder(o.fbKey)" aria-label="মুছুন"><i class="fa-solid fa-trash"></i></button>
             </div>
           </div>
@@ -4259,7 +4285,18 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
 
   prodSearch:'',prodSectionF:'',prodCatF:'',
   orderSearch:'',oFilt:'সব',ordGrp:'all',ordSub:'all',archVer:0,arch:{denied:false,last:0,written:0,count:0},histQ:'',histSel:'',histOpen:{},rhQ:'',rhSel:'',rhOpen:{},orderSuspectOnly:false,custStats:{busy:false,msg:'',last:0},_ordersLoaded:false,unmigOpen:false,
-  orderDetailOpen:false,viewOrder:null,intlChg:'',adj:{kind:'product',sign:'-',amount:'',reason:'',busy:false},
+  orderDetailOpen:false,viewOrder:null,
+  msgM:{kind:'custom',text:'',busy:false},rejM:{open:false,o:null,reason:'',busy:false},
+  msgKinds:[
+    {id:'confirmed',label:'✅ কনফার্ম',title:'✅ অর্ডার কনফার্ম হয়েছে',text:'আপনার অর্ডারটি আমরা কনফার্ম করেছি। শীঘ্রই প্যাকিং ও প্রসেসিং শুরু হবে।'},
+    {id:'booking',label:'📋 বুকিং',title:'📋 কুরিয়ারে বুকিং দেওয়া হয়েছে',text:'আপনার অর্ডারটি কুরিয়ারে বুকিং দেওয়া হয়েছে। পার্সেল পাঠানো হলে আবার জানানো হবে।'},
+    {id:'processing',label:'📦 প্রসেসিং',title:'📦 অর্ডার প্রসেসিং চলছে',text:'আপনার পণ্য এখন প্যাকিং/প্রসেসিং করা হচ্ছে।'},
+    {id:'shipped',label:'🚚 পাঠানো হয়েছে',title:'🚚 পার্সেল পাঠানো হয়েছে',text:'আপনার পণ্য কুরিয়ারের কাছে হস্তান্তর করা হয়েছে। শীঘ্রই আপনার কাছে পৌঁছাবে।'},
+    {id:'delivered',label:'🎉 ডেলিভারি',title:'🎉 ডেলিভারি সম্পন্ন হয়েছে',text:'আপনার অর্ডারটি ডেলিভারি সম্পন্ন হয়েছে। আমাদের সাথে থাকার জন্য ধন্যবাদ!'},
+    {id:'rejected',label:'❌ রিজেক্ট',title:'❌ অর্ডার রিজেক্ট করা হয়েছে',text:'দুঃখিত, আপনার অর্ডারটি রিজেক্ট করা হয়েছে। কারণ: '},
+    {id:'custom',label:'✍️ নিজের লেখা',title:'',text:''}
+  ],
+  rejReasons:['কাস্টমার ফোন রিসিভ করেননি','কাস্টমার অর্ডারটি নিতে চাননি','ঠিকানা/ফোন নম্বর সঠিক নয়','পণ্য স্টকে নেই','ডুপ্লিকেট অর্ডার','পেমেন্ট/ট্রানজেকশন সঠিক নয়'],intlChg:'',adj:{kind:'product',sign:'-',amount:'',reason:'',busy:false},
 
   assignSearch:'',draggedId:null,
   eidSearch:'',
@@ -6090,12 +6127,48 @@ async applyAdjust(){
     }catch(e){return ''}
   },
 
-  async updateOrderStatus(key,status){
+  /* ── কাস্টমারের ইনবক্সে মেসেজ (userNotifs) — ইউজার সাইটে অর্ডার আইডিসহ দেখায়, ৫ দিন পর মুছে যায় ── */
+  async _sendCustMsg(o,m,now){
+    const u=String((o&&o.uid)||'');
+    if(!u||!o||o.orderType==='reseller')return false;
+    try{await window.$db.pushUserNotif(u,{kind:m.kind,title:String(m.title||'').slice(0,150),body:String(m.body||'').slice(0,1500),orderId:String(o.id),createdAt:now,date:new Date(now).toISOString()});return true}
+    catch(e){console.warn('custMsg',e&&e.code);return false}
+  },
+  msgPick(k){this.msgM.kind=k.id;this.msgM.text=k.text||''},
+  async sendOrderMsg(o){
+    const m=this.msgM,text=String(m.text||'').trim();
+    if(!o||!o.fbKey)return;if(!text)return this.showToast('মেসেজ লিখুন','error');
+    const k=this.msgKinds.find(x=>x.id===m.kind)||this.msgKinds[this.msgKinds.length-1];
+    const title=k.title||('অর্ডার #'+o.id+' — আপডেট');
+    m.busy=true;
+    try{
+      const now=Date.now(),l=Array.isArray(o.trackLog)?o.trackLog:Object.values(o.trackLog||{});
+      const d={trackLog:[...l,{t:now,text}].slice(-40),trackNote:text,trackUpdatedAt:now};
+      if(m.kind==='rejected'&&o.status==='বাতিল')d.cancelReason=text.replace(/^.*?কারণ:\s*/,'').slice(0,500)||text.slice(0,500);
+      await window.$db.updateOrder(o.fbKey,d);Object.assign(o,d);
+      const ok=await this._sendCustMsg(o,{kind:k.id==='custom'?'info':k.id,title,body:text},now);
+      this.showToast(ok?'কাস্টমারের ইনবক্সে মেসেজ গেছে ✅':'অর্ডার ট্র্যাকিং পেজে দেখাবে (ইনবক্স আইডি নেই) ✅','success');
+      m.text='';m.kind='custom';
+    }catch(e){this.showToast('মেসেজ পাঠানো যায়নি','error')}
+    m.busy=false
+  },
+  askReject(o){this.rejM={open:true,o,reason:'',busy:false}},
+  async doReject(){
+    const r=this.rejM,reason=String(r.reason||'').trim();
+    if(!r.o)return;if(!reason)return this.showToast('রিজেক্টের কারণ লিখুন','error');
+    r.busy=true;
+    try{await this.updateOrderStatus(r.o.fbKey,'বাতিল',{reason});if(this.viewOrder&&this.viewOrder.fbKey===r.o.fbKey)this.viewOrder.status='বাতিল';this.rejM={open:false,o:null,reason:'',busy:false}}
+    finally{r.busy=false}
+  },
+  async updateOrderStatus(key,status,opts){
+    opts=opts||{};
     try{
       const d={status};
       // স্ট্যাটাস বদলালে কাস্টমারের কাছে স্বয়ংক্রিয় আপডেট (ট্র্যাকিং লগ → পপআপ/নোটিফিকেশন)
-      const _auto={'প্রসেসিং':'✅ আপনার অর্ডার গ্রহণ করা হয়েছে — পণ্য এখন প্যাকিং করা হচ্ছে। (এখন বাতিল/পরিবর্তনের জন্য সাপোর্টে যোগাযোগ করুন)','পাঠানো হচ্ছে':'📦 আপনার পণ্য প্যাক করে কুরিয়ারের কাছে হস্তান্তর করা হয়েছে।','ডেলিভার্ড':'🎉 ডেলিভারি সম্পন্ন হয়েছে — ধন্যবাদ!'}[status];
+      let _auto={'প্রসেসিং':'✅ আপনার অর্ডার গ্রহণ করা হয়েছে — পণ্য এখন প্যাকিং করা হচ্ছে। (এখন বাতিল/পরিবর্তনের জন্য সাপোর্টে যোগাযোগ করুন)','পাঠানো হচ্ছে':'📦 আপনার পণ্য প্যাক করে কুরিয়ারের কাছে হস্তান্তর করা হয়েছে।','ডেলিভার্ড':'🎉 ডেলিভারি সম্পন্ন হয়েছে — ধন্যবাদ!'}[status];
+      const _now=Date.now(),_rs=String(opts.reason||'').trim().slice(0,500);
       const _cur=(this.fbOrders||[]).find(o=>o.fbKey===key);const _prev=_cur&&_cur.status;
+      if(status==='বাতিল'&&_cur&&(_rs||_cur.orderType!=='reseller')){_auto='❌ আপনার অর্ডারটি বাতিল/রিজেক্ট করা হয়েছে।'+(_rs?' কারণ: '+_rs:'');if(_rs)d.cancelReason=_rs}
       // রিসেলার ব্যালেন্স থেকে হোল্ড করা পেমেন্ট: অর্ডার পেন্ডিং থেকে সরলে এখন ব্যালেন্স থেকে কাটবে
       if(_cur&&Number(_cur.balanceHold)>0&&!_cur.balanceTaken&&status!=='পেন্ডিং'&&status!=='বাতিল'){
         const _amt=Math.round(Number(_cur.balanceHold)*100)/100;
@@ -6103,8 +6176,9 @@ async applyAdjust(){
         await window.$db.pushWalletTx({resellerPhone:_cur.resellerPhone,amount:-_amt,type:'order_pay',note:'অর্ডার #'+_cur.id+' — পেমেন্ট (ব্যালেন্স থেকে)',timestamp:Date.now()});
         d.balanceTaken=true;
       }
-      if(_auto&&_cur&&_cur.status!==status){const _l=Array.isArray(_cur.trackLog)?_cur.trackLog:Object.values(_cur.trackLog||{});Object.assign(d,{trackLog:[..._l,{t:Date.now(),text:_auto}],trackNote:_auto,trackUpdatedAt:Date.now()})}
+      if(_auto&&_cur&&_cur.status!==status){const _l=Array.isArray(_cur.trackLog)?_cur.trackLog:Object.values(_cur.trackLog||{});Object.assign(d,{trackLog:[..._l,{t:_now,text:_auto}],trackNote:_auto,trackUpdatedAt:_now})}
       await window.$db.updateOrder(key,d);
+      if(_auto&&_cur&&_prev!==status){const _T={'প্রসেসিং':['processing','✅ অর্ডার কনফার্ম — প্রসেসিং শুরু','আপনার অর্ডার #'+_cur.id+' গ্রহণ করা হয়েছে এবং এখন প্যাকিং/প্রসেসিং চলছে।'],'পাঠানো হচ্ছে':['shipped','🚚 অর্ডার কুরিয়ারে পাঠানো হয়েছে','আপনার অর্ডার #'+_cur.id+' এর পণ্য প্যাক করে কুরিয়ারের কাছে হস্তান্তর করা হয়েছে।'],'ডেলিভার্ড':['delivered','🎉 ডেলিভারি সম্পন্ন হয়েছে','আপনার অর্ডার #'+_cur.id+' ডেলিভারি সম্পন্ন হয়েছে। ধন্যবাদ!'],'বাতিল':['rejected','❌ অর্ডার বাতিল/রিজেক্ট হয়েছে','আপনার অর্ডার #'+_cur.id+' বাতিল করা হয়েছে।'+(_rs?'\nকারণ: '+_rs:'')]}[status];if(_T)this._sendCustMsg(_cur,{kind:_T[0],title:_T[1],body:_T[2]},_now)}
       if(this.viewOrder&&this.viewOrder.fbKey===key)Object.assign(this.viewOrder,d);
       this._csSchedule();
       try{const _c0=(this.fbOrders||[]).find(o=>o.fbKey===key);const _h0=_c0?(Array.isArray(_c0.statusHistory)?_c0.statusHistory:Object.values(_c0.statusHistory||{})):[];
@@ -6920,7 +6994,7 @@ async applyAdjust(){
       const lim=Date.now()-7*864e5;
       let n=0;
       try{n+=await window.$db.purgeOldMsgs('resellerMessages',lim)}catch(e){console.warn('purge resellerMessages',e&&e.code)}
-      try{n+=await window.$db.purgeOldMsgs('userNotifs',lim)}catch(e){console.warn('purge userNotifs',e&&e.code)}
+      try{n+=await window.$db.purgeOldMsgs('userNotifs',Date.now()-5*864e5)}catch(e){console.warn('purge userNotifs',e&&e.code)}
       if(n>0)console.info('৭ দিনের পুরনো '+n+'টি মেসেজ মোছা হয়েছে');
     }catch(e){}
   },
