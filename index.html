@@ -1727,6 +1727,14 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
     <button class="btn-ghost text-xs" x-show="err||msg" @click="err='';msg=''">✕</button>
   </div>
 
+  <!-- সমস্যার কারণ ও সমাধান (সহজ ভাষায়) -->
+  <div class="dd-card p-4 space-y-2" x-show="diag" x-cloak style="border:1px solid #FCA5A5">
+    <p class="text-sm font-bold" style="color:#B91C1C" x-text="'⚠ '+(diag&&diag.title)"></p>
+    <p class="text-xs" style="color:var(--fg2)" x-text="diag&&diag.cause"></p>
+    <div class="text-xs" style="color:var(--fg2)"><b>What to do:</b><ol class="list-decimal pl-5 mt-1 space-y-1"><template x-for="(f,i) in (diag?diag.fix:[])" :key="i"><li x-text="f"></li></template></ol></div>
+    <div class="flex gap-2"><button class="btn-primary text-xs" @click="runDiag()" :disabled="diagBusy">Run full diagnostics</button><button class="btn-ghost text-xs" @click="diag=null">Dismiss</button></div>
+  </div>
+
   <!-- ═══ 1. API Connection ═══ -->
   <div x-show="activeTab==='dbz_api'" class="space-y-4">
     <div class="grid gap-2 sm:grid-cols-4" x-show="dash">
@@ -1749,7 +1757,9 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
         <button class="btn-primary text-xs" @click="saveConn()" :disabled="busy"><i class="fa-solid fa-floppy-disk"></i> Save</button>
         <button class="btn-primary text-xs" @click="test()" :disabled="busy"><i class="fa-solid fa-plug-circle-check"></i> Test connection</button>
         <button class="btn-ghost text-xs" @click="loadStatus();loadDash()" :disabled="busy"><i class="fa-solid fa-rotate"></i> Refresh</button>
+        <button class="btn-ghost text-xs" @click="runDiag()" :disabled="diagBusy"><i class="fa-solid fa-stethoscope"></i> Run diagnostics</button>
       </div>
+      <template x-if="diagList"><div class="text-xs space-y-1 p-2 rounded" style="background:var(--bg2)"><b>Diagnostics</b><template x-for="d in diagList" :key="d.n"><p><span x-text="d.ok?'✅':'❌'"></span> <b x-text="d.n"></b> <span x-show="d.note" style="color:var(--fg3)" x-text="'— '+d.note"></span></p></template><p x-show="diagBusy"><i class="fa-solid fa-spinner fa-spin"></i> checking…</p></div></template>
       <div class="text-xs space-y-1" style="color:var(--fg2)" x-show="st">
         <p>Webhook URL (paste into DropBazarBD → API → Webhooks; events: order.placed, order.status_changed, order.payment_status_changed):</p>
         <p class="font-mono break-all select-all" x-text="st&&st.webhookUrl"></p>
@@ -7960,21 +7970,64 @@ function dbzMgr(){return{
   get P(){return Alpine.$data(document.documentElement)},
   busy:false,msg:'',err:'',st:null,dash:null,wallet:null,sec:{token:'',webhook:''},baseUrl:'',ss:{autoIntervalHours:0,inStockQty:100,syncContent:false},
   mode:'products',f:{search:'',category_id:'',stock:'',imported:''},page:1,rows:[],hasMore:false,total:null,loading:false,sel:{},supCats:[],banaCats:[],catMap:{},job:null,_jt:null,
-  posts:[],pv:null,pvBusy:false,pvForm:{},bulk:null,
+  posts:[],pv:null,pvBusy:false,pvForm:{},bulk:null,diag:null,diagList:null,diagBusy:false,
   imp:{rows:[],total:0},impQ:'',impPage:1,impFilter:'',impSel:{},bulkCat:'',
   pf:{pct:30},pv2:null,dups:[],ordRec:{},prep:{},loc:{},conf:{},syncInfo:null,logs:[],_loaded:{},
   get selCount(){return Object.values(this.sel).filter(Boolean).length},
   get impSelCount(){return Object.values(this.impSel).filter(Boolean).length},
-  get dot(){if(!this.api)return{c:'#9CA3AF',t:'Not configured — enter the Render URL'};if(this.err&&!this.st)return{c:'#DC2626',t:'Backend unreachable / error'};if(!this.st)return{c:'#9CA3AF',t:'Unknown — open API Connection'};
+  get dot(){if(!this.api)return{c:'#9CA3AF',t:'Not configured — enter the Render URL'};if(this.err&&!this.st)return{c:'#DC2626',t:'Cannot load status — see the explanation below'};if(!this.st)return{c:'#9CA3AF',t:'Unknown — open API Connection'};
     if(!this.st.secrets.token.set)return{c:'#DC2626',t:'API token not set'};if(!this.st.settings.enabled)return{c:'#F59E0B',t:'Integration disabled'};const t=this.st.lastTest;
     if(t&&t.ok)return{c:'#16A34A',t:'Connected to DropBazarBD'};if(t&&!t.ok)return{c:'#DC2626',t:'Last connection test failed'};return{c:'#F59E0B',t:'Enabled — run “Test connection”'}},
   get dashCards(){const d=this.dash||{};return[['Supplier products',d.totalSupplierProducts==null?'—':d.totalSupplierProducts],['Imported',d.imported],['Duplicates (pending)',d.duplicatesPending],['Out of stock',d.outOfStock],['Active reselling',d.activeReselling],['Supplier orders',d.supplierOrders],['Delivered',d.delivered],['Wallet balance',d.wallet?'৳'+d.wallet.available:'—']]},
   get bdOrders(){const raw=(this.P&&this.P.fbOrders)||[];return raw.filter(o=>o&&(Array.isArray(o.items)?o.items:Object.values(o.items||{})).some(i=>String((i&&i.id)||'').startsWith('dbz_'))).map(o=>({...o,items:Array.isArray(o.items)?o.items:Object.values(o.items||{})})).sort((a,b)=>String(b.timestamp||'').localeCompare(String(a.timestamp||''))).slice(0,150)},
   async call(method,path,body){
-    if(!this.api)throw new Error('Set the Render backend URL first');const t=await window.$adminTok();if(!t)throw new Error('Not signed in');
-    const r=await fetch(this.api+'/api/admin/dbz'+path,{method,headers:{Authorization:'Bearer '+t,...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body!==undefined?JSON.stringify(body):undefined});
-    let j={};try{j=await r.json()}catch(e){}if(!r.ok||j.ok===false)throw new Error(j.message||('HTTP '+r.status));return j},
-  async run(fn,okMsg){this.busy=true;this.err='';this.msg='';try{const v=await fn();if(okMsg)this.msg=okMsg;return v}catch(e){this.err=String(e.message||e).slice(0,300)}finally{this.busy=false}},
+    if(!this.api){const e=new Error('Render backend URL is not set');e.noApi=true;throw e}
+    let t=null;try{t=await window.$adminTok()}catch(x){}if(!t){const e=new Error('Not signed in as admin');e.status=401;e.noToken=true;throw e}
+    let r;try{r=await fetch(this.api+'/api/admin/dbz'+path,{method,headers:{Authorization:'Bearer '+t,...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body!==undefined?JSON.stringify(body):undefined})}
+    catch(x){const e=new Error('Cannot reach the Render backend (network / CORS)');e.net=true;throw e}
+    let j={};try{j=await r.json()}catch(e){}
+    if(!r.ok||j.ok===false){const e=new Error(j.message||j.code||('HTTP '+r.status));e.status=r.status;e.code=j.code;throw e}return j},
+  async ping(){try{const r=await fetch(this.api+'/api/dbz/ping',{cache:'no-store'});if(r.status===404)return{state:'missing'};const j=await r.json().catch(()=>({}));return j.ok?{state:'ok'}:{state:'mount-failed',error:j.error||'unknown'}}catch(x){return{state:'unreachable'}}},
+  async health(){try{const r=await fetch(this.api+'/healthz',{cache:'no-store'});const j=await r.json().catch(()=>({}));return{up:r.ok,originAllowed:j.originAllowed}}catch(x){return{up:false}}},
+  async explain(e){
+    const M=(title,cause,fix)=>({title,cause,fix}),st=e&&e.status,msg=String((e&&e.message)||'');
+    if(e&&e.noApi)return M('Render backend URL is not set','The admin panel does not know where your server is.',['Type your Render address (https://<service>.onrender.com) in “Render backend URL” and press Save.']);
+    if(e&&e.noToken)return M('You are not signed in as admin','The admin session token is missing or expired.',['Log out of the admin panel and log in again with the admin email, then press Refresh.']);
+    if(e&&e.net){const h=await this.health();
+      if(!h.up)return M('The Render server is not reachable','Your browser could not connect to '+this.api+'. Either the address is wrong, the server is stopped, or the free Render instance is still waking up (about 50 seconds).',['Open '+this.api+'/healthz in a new tab — it should show {"ok":true…}.','If it is loading, wait a minute and press Refresh.','If the address is wrong, correct “Render backend URL” and Save.','Check Render → your service → Logs for crashes.']);
+      if(h.originAllowed===false)return M('Blocked by CORS (your site is not allowed)','The server is up, but it does not list this website as an allowed origin.',['In Render → Environment, add '+location.origin+' to the allowed-origins variable (ALLOWED_ORIGINS), save, and wait for the redeploy.']);
+      return M('Request blocked before reaching the API','The server is up but the browser refused the response.',['Press Refresh; if it persists, open the browser console (F12) and send me the red error line.'])}
+    if(st===404){const p=await this.ping();
+      if(p.state==='unreachable')return M('The Render server is not reachable','Got a 404 but the server does not answer the check request either.',['Open '+this.api+'/healthz in a new tab and make sure the server is running.']);
+      if(p.state==='missing')return M('The server is running but it does not contain the Bangladesh API module (HTTP 404)','Your Render backend is an older version: the DropBazarBD files were not uploaded, or Render has not finished deploying them.',['Upload dbz-lib.js, dbz-core.js, route-dbz.js, server.js and app.js to the ROOT of your backend GitHub repo (dailydeal_server).','Open Render → your service → Events and wait until the latest deploy says “Live”.','If it says “Deploy failed”, open Logs and send me the error line.','Press Refresh here again.']);
+      if(p.state==='mount-failed')return M('The Bangladesh module is present but failed to start','The files are on the server but crashed while loading: “'+p.error+'”',['Fix what the message says (most often a missing file — upload all 5 files listed in the guide), redeploy, then press Refresh.','Render → Logs shows the same text after “DropBazarBD”.']);
+      return M('This API address was not found (HTTP 404)','The module is running, but the requested path does not exist (a frontend/backend version mismatch).',['Replace admin.html and the backend files with the latest versions from the same package.'])}
+    if(st===401)return M('Admin login rejected (HTTP 401)','The server did not accept your session token.',['Log out and log in again.','Make sure you use the admin email, and that the Render FIREBASE_SERVICE_ACCOUNT_B64 belongs to this same Firebase project.']);
+    if(st===403&&e.code==='ORIGIN')return M('Blocked by CORS (your site is not allowed)','The server refused requests from '+location.origin+'.',['Add '+location.origin+' to ALLOWED_ORIGINS in Render → Environment and redeploy.']);
+    if(st===403)return M('Not allowed (HTTP 403)','This account is not the admin account, or DropBazarBD refused the token: '+msg,['Use the admin email (ADMIN_EMAIL on Render).','If the message mentions DropBazarBD: your token lacks permissions or the account is not approved yet — create a token with catalog:read, orders:read, orders:write, wallet:read in the DropBazarBD dashboard.']);
+    if(st===412)return M('API token not saved yet','The Bangladesh integration has no DropBazarBD API token.',['Paste the token in “API Token”, press Save, then “Test connection”.']);
+    if(st===409&&/disabled/i.test(msg))return M('Integration is turned off','The “Integration enabled” switch is off.',['Tick “Integration enabled” on BD API Connection.']);
+    if(st===409)return M('Action already in progress',msg,['Wait for the running job to finish, then retry.']);
+    if(st===429)return M('Too many requests',msg,['Wait a minute and retry — DropBazarBD allows about 60 reads per minute.']);
+    if(st===422)return M('DropBazarBD rejected the data',msg,['Fix the item named in the message and retry.']);
+    if(st===504||st===502)return M('DropBazarBD did not answer properly',msg,['Check https://www.dropbazarbd.com is up, the Base URL is https://www.dropbazarbd.com/api/v1, and retry.']);
+    if(st>=500)return M('Server error (HTTP '+st+')',msg,['Open Render → Logs and send me the latest red line.']);
+    return M('Something went wrong',msg,['Press Refresh; if it repeats, send me this message.'])},
+  async fail(e){this.err=String((e&&e.message)||e).slice(0,300);this.diag=null;try{this.diag=await this.explain(e)}catch(x){}},
+  async runDiag(){this.diagBusy=true;this.diag=null;const L=[],add=(n,ok,note)=>{L.push({n,ok,note:note||''});this.diagList=[...L]};this.diagList=[];
+    try{
+      if(!this.api){add('Render backend URL',false,'Not set — type it and press Save.');return}add('Render backend URL',true,this.api);
+      const h=await this.health();if(!h.up){add('Render server reachable',false,'No answer from '+this.api+'/healthz — wrong address, stopped, or still waking up (wait ~1 min).');return}
+      add('Render server reachable',true);if(h.originAllowed===false){add('Website allowed by CORS',false,location.origin+' is not in ALLOWED_ORIGINS on Render.');return}add('Website allowed by CORS',true);
+      const p=await this.ping();if(p.state==='missing'){add('Bangladesh module on server',false,'Server is running an older version — upload dbz-lib.js, dbz-core.js, route-dbz.js, server.js, app.js and wait for Render to deploy.');return}
+      if(p.state==='mount-failed'){add('Bangladesh module on server',false,'Failed to start: '+p.error);return}add('Bangladesh module on server',true);
+      let s;try{s=await this.call('GET','/status');this.st=s;add('Admin login accepted',true)}catch(e){add('Admin login accepted',false,(await this.explain(e)).title);return}
+      add('API token saved',!!s.secrets.token.set,s.secrets.token.set?'':'Paste the DropBazarBD token and Save.');add('Webhook secret saved',!!s.secrets.webhook.set,s.secrets.webhook.set?'':'Needed only for live order-status updates.');
+      add('Integration enabled',!!s.settings.enabled,s.settings.enabled?'':'Tick “Integration enabled”.');
+      if(!s.secrets.token.set)return;
+      try{const t=await this.call('POST','/test');for(const [k,v] of Object.entries(t.result.permissions))add('DropBazarBD permission '+k,v==='ok',v==='ok'?'':({denied:'Denied — token lacks this scope or account not approved.','bad-token':'Token rejected.'}[v]||v));await this.loadStatus()}catch(e){add('DropBazarBD connection',false,(await this.explain(e)).title+' — '+String(e.message).slice(0,160))}
+    }finally{this.diagBusy=false}},
+  async run(fn,okMsg){this.busy=true;this.err='';this.diag=null;this.msg='';try{const v=await fn();if(okMsg)this.msg=okMsg;return v}catch(e){await this.fail(e)}finally{this.busy=false}},
   saveApi(){try{localStorage.setItem('dd_cj_api',this.api)}catch(e){}this.loadStatus()},
   onTab(t){if(!String(t).startsWith('dbz_'))return;if(!this.api)return;
     if(!this._loaded.st){this._loaded.st=1;this.loadStatus()}
@@ -7997,14 +8050,14 @@ function dbzMgr(){return{
     const q=new URLSearchParams({page:this.page,per_page:20});if(this.f.search)q.set('search',this.f.search);if(this.f.category_id)q.set('category_id',this.f.category_id);
     if(this.mode==='products'){if(this.f.stock)q.set('stock',this.f.stock);if(this.f.imported)q.set('imported',this.f.imported);const j=await this.call('GET','/products?'+q);this.rows=j.rows;this.hasMore=j.hasMore;this.total=j.total}
     else{const j=await this.call('GET','/posts?'+q);this.posts=j.rows;this.hasMore=j.hasMore;this.total=j.total}
-  }catch(e){this.err=String(e.message||e).slice(0,300);this.rows=[];this.posts=[]}finally{this.loading=false}},
+  }catch(e){await this.fail(e);this.rows=[];this.posts=[]}finally{this.loading=false}},
   selectAll(){this.rows.forEach(r=>{if(r.importStatus!=='imported'&&r.importStatus!=='linked')this.sel[r.id]=true})},
   async loadBana(){await this.run(async()=>{this.banaCats=(await this.call('GET','/bana-categories')).list;this.catMap=(await this.call('GET','/catmap')).map||{}})},
   async loadSupCats(refresh){await this.run(async()=>{this.supCats=(await this.call('GET','/supplier-categories'+(refresh?'?refresh=1':''))).list||[];if(!this.supCats.length&&!refresh){this.supCats=(await this.call('GET','/supplier-categories?refresh=1')).list||[]}})},
   calcSell(p){const cost=Number(p.pricing.cost)||0,pct=this.pvForm.pct!==''&&this.pvForm.pct!=null?Number(this.pvForm.pct):Number(this.st?this.st.settings.pricing.globalPct:0);return cost+Math.round(cost*Math.round(pct*100)/10000)},
   async openPreview(id,groupId){this.pv=null;this.pvBusy=true;try{const j=await this.call('GET','/products/'+id);const p=j.product;this.pv=p;
       this.pvForm={title:p.title,description:p.description||p.note||'',banaCat:p.suggestedBanaCat||'',pct:'',sell:'',active:true,remember:false,dropImgs:{},groupId:groupId||p.groupId||null}}
-    catch(e){this.err=String(e.message||e).slice(0,300)}finally{this.pvBusy=false}},
+    catch(e){await this.fail(e)}finally{this.pvBusy=false}},
   async importPreview(){const p=this.pv,F=this.pvForm;if(!F.banaCat)return;
     const item={pid:p.id,banaCat:F.banaCat,title:F.title,description:F.description,images:p.images.filter(u=>!F.dropImgs[u]),pctOverride:F.pct===''||F.pct==null?null:Number(F.pct),sellPrice:F.sell?Number(F.sell):undefined,active:F.active,rememberCategory:F.remember,groupId:F.groupId};
     await this.run(async()=>{const j=await this.call('POST','/import',{items:[item]});const r=j.results[0];
