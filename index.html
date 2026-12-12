@@ -1716,6 +1716,219 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
   <!-- ══ DASHBOARD ══ -->
   <!-- ═══ SUPPLIER API INTEGRATION ═══ -->
 <!-- ═══════════ Dropshipping Management (CJ) — talks ONLY to the Render backend ═══════════ -->
+<!-- ══════════ Bangladesh Reselling API (DropBazarBD) — আলাদা মডিউল; International/CJ কোড অপরিবর্তিত ══════════ -->
+<div id="dbz-root" x-show="String(activeTab).startsWith('dbz_')" x-cloak x-data="dbzMgr()" x-init="$watch('activeTab',t=>onTab(t));onTab(activeTab)" class="animate-fade-in space-y-4">
+
+  <!-- status bar -->
+  <div class="dd-card p-3 flex flex-wrap items-center gap-2 text-xs">
+    <span class="inline-block w-3 h-3 rounded-full" :style="'background:'+dot.c"></span><b x-text="dot.t"></b>
+    <span class="ml-auto" style="color:var(--fg3)" x-show="msg" x-text="msg"></span>
+    <span class="text-red-600" x-show="err" x-text="err"></span>
+    <button class="btn-ghost text-xs" x-show="err||msg" @click="err='';msg=''">✕</button>
+  </div>
+
+  <!-- ═══ 1. API Connection ═══ -->
+  <div x-show="activeTab==='dbz_api'" class="space-y-4">
+    <div class="grid gap-2 sm:grid-cols-4" x-show="dash">
+      <template x-for="c in dashCards" :key="c[0]"><div class="dd-card p-3"><p class="text-xs" style="color:var(--fg3)" x-text="c[0]"></p><p class="text-lg font-bold" x-text="c[1]"></p></div></template>
+    </div>
+    <div class="dd-card p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2 flex-wrap"><b class="text-sm">DropBazarBD — Bangladesh Reselling API</b>
+        <label class="flex items-center gap-2 text-xs"><input type="checkbox" :checked="st&&st.settings.enabled" @change="setEnabled($event.target.checked)"/> Integration enabled</label></div>
+      <div><label class="dd-label">Render backend URL</label><input class="dd-input" x-model.trim="api" @change="saveApi()" placeholder="https://your-app.onrender.com"/></div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div><label class="dd-label">API Base URL</label><input class="dd-input" x-model.trim="baseUrl" placeholder="https://www.dropbazarbd.com/api/v1"/></div>
+        <div><label class="dd-label">Provider</label><input class="dd-input" value="DropBazarBD" disabled/></div>
+        <div><label class="dd-label">API Token <span x-show="st&&st.secrets.token.set" style="color:var(--fg3)">(saved <span x-text="st.secrets.token.hint"></span> · <span x-text="st.secrets.token.source"></span>)</span></label>
+          <input class="dd-input" type="password" autocomplete="off" x-model="sec.token" placeholder="Paste token to replace — never shown again"/></div>
+        <div><label class="dd-label">Webhook signing secret <span x-show="st&&st.secrets.webhook.set" style="color:var(--fg3)">(saved <span x-text="st.secrets.webhook.hint"></span>)</span></label>
+          <input class="dd-input" type="password" autocomplete="off" x-model="sec.webhook" placeholder="Paste secret to replace"/></div>
+      </div>
+      <p class="text-xs" style="color:var(--fg3)">Token and secret are sent over HTTPS to your Render backend and stored AES-256-GCM encrypted there. They are write-only: this page can never read them back.</p>
+      <div class="flex flex-wrap gap-2">
+        <button class="btn-primary text-xs" @click="saveConn()" :disabled="busy"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+        <button class="btn-primary text-xs" @click="test()" :disabled="busy"><i class="fa-solid fa-plug-circle-check"></i> Test connection</button>
+        <button class="btn-ghost text-xs" @click="loadStatus();loadDash()" :disabled="busy"><i class="fa-solid fa-rotate"></i> Refresh</button>
+      </div>
+      <div class="text-xs space-y-1" style="color:var(--fg2)" x-show="st">
+        <p>Webhook URL (paste into DropBazarBD → API → Webhooks; events: order.placed, order.status_changed, order.payment_status_changed):</p>
+        <p class="font-mono break-all select-all" x-text="st&&st.webhookUrl"></p>
+        <p>Last successful sync: <b x-text="st&&st.lastSync&&st.lastSync.successAt?new Date(st.lastSync.successAt).toLocaleString():'never'"></b>
+          <span class="text-red-600" x-show="st&&st.lastSync&&st.lastSync.error"> · last error: <span x-text="st&&st.lastSync&&st.lastSync.error"></span></span></p>
+        <p x-show="st&&st.lastApiError" class="text-red-600">Last API error: <span x-text="st&&st.lastApiError"></span></p>
+      </div>
+      <template x-if="st&&st.lastTest"><div class="text-xs" style="color:var(--fg2)"><b>Permissions (last test <span x-text="new Date(st.lastTest.at).toLocaleString()"></span>)</b>
+        <div class="flex flex-wrap gap-2 mt-1"><template x-for="(v,k) in st.lastTest.permissions" :key="k"><span class="px-2 py-1 rounded" :style="v==='ok'?'background:#DCFCE7;color:#166534':'background:#FEE2E2;color:#991B1B'" x-text="k+': '+v"></span></template></div></div></template>
+    </div>
+    <!-- Supplier wallet (separate from BANA member wallet) -->
+    <div class="dd-card p-4 space-y-2"><div class="flex items-center justify-between"><b class="text-sm">DropBazarBD supplier wallet</b><button class="btn-ghost text-xs" @click="loadWallet()" :disabled="busy"><i class="fa-solid fa-rotate"></i></button></div>
+      <template x-if="wallet"><div class="grid gap-2 sm:grid-cols-4 text-sm"><div>Available <b x-text="'৳'+wallet.available"></b></div><div>Pending <b x-text="'৳'+wallet.pending"></b></div><div>Total <b x-text="'৳'+wallet.balance"></b></div><div>Status <b x-text="wallet.status+' · '+wallet.currency"></b></div></div></template>
+      <p class="text-xs" style="color:var(--fg3)">Shown exactly as returned by GET /wallet. Not related to resellers' BANA wallets.</p></div>
+    <div class="dd-card p-4 space-y-2"><b class="text-sm">Synchronization settings</b>
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div><label class="dd-label">Auto-sync every (hours, 0 = off)</label><input class="dd-input" type="number" min="0" max="168" x-model.number="ss.autoIntervalHours"/></div>
+        <div><label class="dd-label">In-stock quantity shown (supplier gives only in/out)</label><input class="dd-input" type="number" min="1" x-model.number="ss.inStockQty"/></div>
+        <label class="flex items-center gap-2 text-xs mt-5"><input type="checkbox" x-model="ss.syncContent"/> Also sync title / description / images</label></div>
+      <button class="btn-primary text-xs" @click="saveSync()" :disabled="busy">Save sync settings</button></div>
+  </div>
+
+  <!-- ═══ 2. Supplier products ═══ -->
+  <div x-show="activeTab==='dbz_products'" class="space-y-3">
+    <div class="dd-card p-3 space-y-2">
+      <div class="flex flex-wrap gap-2 items-center">
+        <div class="flex rounded overflow-hidden border"><button class="px-3 py-1 text-xs" :style="mode==='products'?'background:var(--accent);color:#fff':''" @click="mode='products';page=1;loadProducts()">Products</button><button class="px-3 py-1 text-xs" :style="mode==='posts'?'background:var(--accent);color:#fff':''" @click="mode='posts';page=1;loadProducts()">Posts (groups)</button></div>
+        <input class="dd-input flex-1" style="min-width:160px" x-model.trim="f.search" @keydown.enter="page=1;loadProducts()" placeholder="Search products…"/>
+        <select class="dd-input" style="max-width:200px" x-model="f.category_id" @change="page=1;loadProducts()"><option value="">All supplier categories</option><template x-for="c in supCats" :key="c.id"><option :value="c.id" x-text="(c.parentId?'— ':'')+c.name"></option></template></select>
+        <select class="dd-input" style="max-width:130px" x-model="f.stock" @change="loadProducts()" x-show="mode==='products'"><option value="">Any stock</option><option value="in">In stock</option><option value="out">Out of stock</option></select>
+        <select class="dd-input" style="max-width:150px" x-model="f.imported" @change="loadProducts()" x-show="mode==='products'"><option value="">Imported + not</option><option value="no">Not imported</option><option value="yes">Imported</option></select>
+        <button class="btn-primary text-xs" @click="page=1;loadProducts(true)" :disabled="loading"><i class="fa-solid fa-rotate"></i> Refresh</button>
+      </div>
+      <div class="flex flex-wrap gap-2 items-center text-xs" x-show="mode==='products'">
+        <button class="btn-ghost" @click="selectAll()">Select all</button><button class="btn-ghost" @click="sel={}">Deselect all</button>
+        <button class="btn-primary" @click="openBulk()" :disabled="!selCount||busy">Import selected (<span x-text="selCount"></span>)</button>
+        <button class="btn-primary" @click="importAll()" :disabled="busy">Import all products</button>
+        <button class="btn-ghost" @click="syncNow(false)" :disabled="busy"><i class="fa-solid fa-rotate"></i> Synchronize updated products</button>
+        <span style="color:var(--fg3)" x-text="total!=null?total+' in current result':''"></span></div>
+      <div class="text-xs" x-show="job&&job.state" style="color:var(--fg2)"><b>Import-all job:</b> <span x-text="job&&job.state"></span> — <span x-text="job&&(job.done+' done · '+job.imported+' imported · '+job.duplicates+' duplicates · '+job.skipped+' skipped · '+job.failed+' failed · '+job.needsCategory+' need category')"></span></div>
+    </div>
+    <div class="text-center py-6" x-show="loading"><i class="fa-solid fa-spinner fa-spin"></i></div>
+    <!-- products table -->
+    <div class="dd-card overflow-x-auto" x-show="mode==='products'&&rows.length">
+      <table class="w-full text-xs"><thead><tr class="text-left" style="color:var(--fg3)"><th class="p-2"></th><th>Image</th><th>Name</th><th>ID</th><th>Cost</th><th>Suggested</th><th>Stock</th><th>Variants</th><th>Supplier category</th><th>Status</th><th></th></tr></thead>
+        <tbody><template x-for="r in rows" :key="r.id"><tr class="border-t">
+          <td class="p-2"><input type="checkbox" :checked="!!sel[r.id]" :disabled="r.importStatus==='imported'||r.importStatus==='linked'" @change="sel[r.id]=$event.target.checked"/></td>
+          <td><img :src="r.thumbnail" class="h-12 w-12 object-cover rounded" loading="lazy" alt="" x-show="r.thumbnail"/></td>
+          <td class="max-w-[220px]"><span x-text="r.title"></span><div class="text-[10px] text-amber-700" x-show="r.dupLevel!=='none'" x-text="'⚠ possible duplicate ('+r.dupLevel+')'"></div></td>
+          <td x-text="r.id"></td><td x-text="'৳'+r.pricing.cost"></td><td x-text="r.suggested?'৳'+r.suggested:'—'"></td>
+          <td><span :style="r.stock===false?'color:#B91C1C':'color:#15803D'" x-text="r.stock===false?'Out':(r.stock===true?'In':'?')"></span></td>
+          <td x-text="r.variants.length||'—'"></td><td x-text="r.categories.map(c=>c.name).join(', ')"></td>
+          <td><span class="px-2 py-0.5 rounded text-[10px]" style="background:var(--bg2)" x-text="r.importStatus.replace('_',' ')"></span></td>
+          <td><button class="btn-primary text-[11px]" @click="openPreview(r.id)" :disabled="r.importStatus==='imported'||r.importStatus==='linked'">Import</button></td></tr></template></tbody></table></div>
+    <!-- posts -->
+    <div class="grid gap-3 sm:grid-cols-2" x-show="mode==='posts'"><template x-for="g in posts" :key="g.groupId"><div class="dd-card p-3 space-y-2">
+      <div class="flex gap-2"><img :src="g.thumbnail" class="h-16 w-16 object-cover rounded" alt="" x-show="g.thumbnail"/><div><b class="text-sm" x-text="g.title"></b><p class="text-xs" style="color:var(--fg3)" x-text="'Group #'+g.groupId+' · '+g.products.length+' product(s)'"></p></div></div>
+      <div class="flex flex-wrap gap-1"><template x-for="p in g.products" :key="p.id"><button class="btn-ghost text-[11px]" @click="openPreview(p.id,g.groupId)" x-text="'#'+p.id+' '+p.title.slice(0,24)"></button></template></div></div></template></div>
+    <div class="flex items-center justify-center gap-3 text-xs"><button class="btn-ghost" :disabled="page<=1||loading" @click="page--;loadProducts()">← Prev</button><span>Page <b x-text="page"></b></span><button class="btn-ghost" :disabled="!hasMore||loading" @click="page++;loadProducts()">Next →</button></div>
+    <p class="text-xs text-center" style="color:var(--fg3)" x-show="!(mode==='posts'?posts:rows).length&&!loading">No products loaded. Enable the integration, test the connection, then press Refresh.</p>
+  </div>
+
+  <!-- ═══ 3. Category mapping ═══ -->
+  <div x-show="activeTab==='dbz_cats'" class="space-y-3">
+    <div class="dd-card p-3 flex flex-wrap gap-2 items-center"><button class="btn-primary text-xs" @click="loadSupCats(true)" :disabled="busy"><i class="fa-solid fa-sitemap"></i> Refresh supplier categories</button>
+      <button class="btn-primary text-xs" @click="saveMap()" :disabled="busy">Save category mapping</button><span class="text-xs" style="color:var(--fg3)">Mapped categories are applied automatically to future imports. No BANA category is ever created automatically.</span></div>
+    <div class="dd-card overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-left" style="color:var(--fg3)"><th class="p-2">Supplier category</th><th>Products</th><th>BANA category</th></tr></thead>
+      <tbody><template x-for="c in supCats" :key="c.id"><tr class="border-t"><td class="p-2" x-text="(c.parentId?'— ':'')+c.name"></td><td x-text="c.count||''"></td>
+        <td><select class="dd-input" :value="(catMap[c.id]&&catMap[c.id].banaCat)||''" @change="setMap(c,$event.target.value)"><option value="">— not mapped —</option><template x-for="b in banaCats" :key="b.key"><option :value="b.name" x-text="b.name"></option></template></select></td></tr></template></tbody></table>
+      <p class="p-6 text-center text-sm" style="color:var(--fg3)" x-show="!supCats.length">No supplier categories yet — press Refresh.</p></div>
+  </div>
+
+  <!-- ═══ 4. Imported products ═══ -->
+  <div x-show="activeTab==='dbz_imported'" class="space-y-3">
+    <div class="dd-card p-3 flex flex-wrap gap-2 items-center">
+      <input class="dd-input flex-1" style="min-width:160px" x-model.trim="impQ" @keydown.enter="impPage=1;loadImported()" placeholder="Search imported…"/>
+      <select class="dd-input" style="max-width:150px" x-model="impFilter" @change="impPage=1;loadImported()"><option value="">All</option><option value="out">Out of stock</option><option value="override">Custom profit</option></select>
+      <select class="dd-input" style="max-width:200px" x-model="bulkCat"><option value="">Bulk assign BANA category…</option><template x-for="b in banaCats" :key="b.key"><option :value="b.name" x-text="b.name"></option></template></select>
+      <button class="btn-primary text-xs" @click="bulkAssign()" :disabled="!bulkCat||!impSelCount||busy">Assign (<span x-text="impSelCount"></span>)</button>
+      <button class="btn-ghost text-xs" @click="setActive(true)" :disabled="!impSelCount||busy">Activate</button><button class="btn-ghost text-xs" @click="setActive(false)" :disabled="!impSelCount||busy">Deactivate</button></div>
+    <div class="dd-card overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-left" style="color:var(--fg3)"><th class="p-2"></th><th>Image</th><th>Name</th><th>Cost</th><th>Profit %</th><th>BANA price</th><th>Suggested</th><th>Category</th><th>Supplier</th><th>Active</th></tr></thead>
+      <tbody><template x-for="r in imp.rows" :key="r.key"><tr class="border-t">
+        <td class="p-2"><input type="checkbox" :checked="!!impSel[r.pid]" @change="impSel[r.pid]=$event.target.checked"/></td><td><img :src="r.img" class="h-10 w-10 object-cover rounded" loading="lazy" alt="" x-show="r.img"/></td>
+        <td class="max-w-[200px]" x-text="r.name"></td><td x-text="'৳'+r.cost"></td>
+        <td><input class="dd-input" style="width:70px" type="number" step="0.5" min="0" :placeholder="'global '+(st&&st.settings.pricing.globalPct)" :value="r.pctOverride" @change="setPct(r,$event.target.value)"/></td>
+        <td><b x-text="'৳'+r.resellerPrice"></b><span x-show="r.manualPrice" class="text-[10px]"> (manual)</span></td><td x-text="r.suggested?'৳'+r.suggested:'—'"></td><td x-text="r.cat"></td>
+        <td><span :style="(r.supplierInStock===false||!r.supplierAvailable)?'color:#B91C1C':'color:#15803D'" x-text="!r.supplierAvailable?'Unavailable':(r.supplierInStock===false?'Out':'In stock')"></span></td><td x-text="r.active?'Yes':'No'"></td></tr></template></tbody></table>
+      <p class="p-6 text-center text-sm" style="color:var(--fg3)" x-show="!imp.rows.length">No imported Bangladesh products yet.</p></div>
+    <div class="flex items-center justify-center gap-3 text-xs"><button class="btn-ghost" :disabled="impPage<=1" @click="impPage--;loadImported()">← Prev</button><span>Page <b x-text="impPage"></b> · <span x-text="imp.total"></span> total</span><button class="btn-ghost" :disabled="impPage*30>=imp.total" @click="impPage++;loadImported()">Next →</button></div>
+  </div>
+
+  <!-- ═══ 5. Profit management ═══ -->
+  <div x-show="activeTab==='dbz_profit'" class="space-y-3">
+    <div class="dd-card p-4 space-y-3"><b class="text-sm">Global profit percentage</b>
+      <p class="text-xs" style="color:var(--fg3)">BANA price = cost + cost × % / 100 (whole ৳). Example: ৳450 at 30% = ৳585. Individual product overrides are kept unless you choose “reset”.</p>
+      <div class="flex flex-wrap gap-2"><template x-for="p in [10,15,20,25,30,40]" :key="p"><button class="btn-ghost text-xs" :style="Number(pf.pct)===p?'background:var(--accent);color:#fff':''" @click="pf.pct=p" x-text="p+'%'"></button></template>
+        <input class="dd-input" style="width:100px" type="number" step="0.5" min="0" max="1000" x-model.number="pf.pct" placeholder="Custom %"/></div>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <button class="btn-ghost" @click="pricePreview('all')" :disabled="busy">Preview new prices</button>
+        <button class="btn-primary" @click="priceApply('all',false)" :disabled="busy">Save &amp; apply to all (keep overrides)</button>
+        <button class="btn-ghost" style="color:#B91C1C" @click="priceApply('all',true)" :disabled="busy">Apply to all AND reset overrides</button>
+        <button class="btn-primary" @click="priceApply('selected',false)" :disabled="busy||!impSelCount">Apply to selected imported (<span x-text="impSelCount"></span>)</button></div>
+      <p class="text-xs" style="color:var(--fg3)">Select products on the “Imported Products” tab first for “selected”. Per-product % and manual price are set there. A selling price below supplier cost is always rejected.</p></div>
+    <div class="dd-card overflow-x-auto" x-show="pv2"><p class="p-2 text-xs"><b x-text="pv2&&pv2.changed"></b> of <span x-text="pv2&&pv2.total"></span> prices would change (showing first <span x-text="pv2&&pv2.rows.length"></span>)</p>
+      <table class="w-full text-xs"><thead><tr class="text-left" style="color:var(--fg3)"><th class="p-2">Product</th><th>Cost</th><th>%</th><th>Old</th><th>New</th></tr></thead><tbody><template x-for="r in (pv2?pv2.rows:[])" :key="r.pid"><tr class="border-t"><td class="p-2" x-text="r.name"></td><td x-text="'৳'+r.cost"></td><td x-text="r.pct+(r.overridden?' (custom)':'')"></td><td x-text="'৳'+r.oldPrice"></td><td><b x-text="'৳'+r.newPrice"></b></td></tr></template></tbody></table></div>
+  </div>
+
+  <!-- ═══ 6. Duplicate review ═══ -->
+  <div x-show="activeTab==='dbz_dups'" class="space-y-3">
+    <div class="dd-card p-6 text-center text-sm" style="color:var(--fg3)" x-show="!dups.length">No duplicate-review records.</div>
+    <template x-for="d in dups" :key="d.pid"><div class="dd-card p-3 space-y-2">
+      <div class="flex gap-3"><img :src="d.thumbnail" class="h-16 w-16 object-cover rounded" alt="" x-show="d.thumbnail"/><div class="flex-1"><b class="text-sm" x-text="d.title"></b><p class="text-xs" style="color:var(--fg3)" x-text="'Supplier #'+d.pid+' · '+(d.level==='confirmed'?'name + image match (likely duplicate)':'possible duplicate')+' · '+d.status"></p>
+        <template x-for="m in (d.matches||[])" :key="m.key"><p class="text-xs">BANA: <b x-text="m.name"></b> <span style="color:var(--fg3)" x-text="'('+m.src+' · '+m.why.join('+')+')'"></span> <button class="btn-ghost text-[11px]" x-show="d.status==='pending'" @click="dupAct(d,'link',m.key)">Link to this</button></p></template></div></div>
+      <div class="flex flex-wrap gap-2 text-xs" x-show="d.status==='pending'"><button class="btn-ghost" @click="dupAct(d,'skip')">Skip import</button><button class="btn-ghost" @click="dupAct(d,'confirm')">Confirm duplicate</button><button class="btn-primary" @click="dupAct(d,'separate')">Import as separate product</button></div></div></template>
+  </div>
+
+  <!-- ═══ 7. Orders ═══ -->
+  <div x-show="activeTab==='dbz_orders'" class="space-y-3">
+    <div class="dd-card p-3 flex flex-wrap gap-2 items-center text-xs"><button class="btn-ghost" @click="loadOrders()" :disabled="busy"><i class="fa-solid fa-rotate"></i> Reload</button><span style="color:var(--fg3)">BANA orders containing Bangladesh-API products. Nothing is sent to DropBazarBD until you press “Confirm &amp; submit”.</span></div>
+    <div class="dd-card p-6 text-center text-sm" style="color:var(--fg3)" x-show="!bdOrders.length">No orders with Bangladesh-API products.</div>
+    <template x-for="o in bdOrders" :key="o.fbKey"><div class="dd-card p-3 space-y-2 text-xs">
+      <div class="flex flex-wrap justify-between gap-2"><b x-text="'#'+o.id+' · '+o.customerName+' · '+o.phone"></b><span x-text="'BANA status: '+o.status"></span></div>
+      <p style="color:var(--fg3)" x-text="(o.district||'')+' · '+(o.address||'').slice(0,100)"></p>
+      <p x-text="o.items.map(i=>i.name+' ×'+i.qty+(i.size?' ('+i.size+')':'')+' @৳'+(i.resellerSellPrice||i.price)).join(' · ')"></p>
+      <p x-show="o.dbz||ordRec[o.fbKey]">Supplier: <b x-text="'#'+((o.dbz&&o.dbz.orderNumber)||(ordRec[o.fbKey]&&ordRec[o.fbKey].orderNumber)||'?')"></b> · <span x-text="(o.dbz&&o.dbz.status)||(ordRec[o.fbKey]&&ordRec[o.fbKey].state)"></span> · payment <span x-text="(o.dbz&&o.dbz.paymentStatus)||'—'"></span> · COD ৳<span x-text="(o.dbz&&o.dbz.codAmount)||0"></span> <span x-show="o.trackId" x-text="' · tracking '+o.trackId"></span></p>
+      <p x-show="o.dbz&&o.dbz.suggestedBanaStatus&&o.dbz.suggestedBanaStatus!==o.status" class="px-2 py-1 rounded" style="background:#FEF3C7;color:#92400E">Supplier suggests BANA status “<b x-text="o.dbz.suggestedBanaStatus"></b>” <button class="btn-primary text-[11px] ml-2" @click="applyStatus(o)">Apply (uses existing status flow)</button></p>
+      <template x-if="prep[o.fbKey]"><div class="p-2 rounded space-y-1" style="background:var(--bg2)">
+        <p class="text-red-600" x-show="prep[o.fbKey].errors&&prep[o.fbKey].errors.length" x-text="prep[o.fbKey].errors.join(' • ')"></p>
+        <div x-show="prep[o.fbKey].needDistrict" class="flex gap-2 items-center"><span>Pick supplier district:</span><select class="dd-input" style="max-width:220px" x-model="loc[o.fbKey].district_id" @change="prepare(o)"><option value="">—</option><template x-for="d in prep[o.fbKey].districts||[]" :key="d.id"><option :value="d.id" x-text="d.name"></option></template></select></div>
+        <div x-show="prep[o.fbKey].needThana" class="flex gap-2 items-center"><span>Pick supplier thana:</span><select class="dd-input" style="max-width:220px" x-model="loc[o.fbKey].thana_id" @change="prepare(o)"><option value="">—</option><template x-for="t in prep[o.fbKey].thanas||[]" :key="t.id"><option :value="t.id" x-text="t.name"></option></template></select></div>
+        <template x-if="prep[o.fbKey].ok"><div><p><b>Preview OK.</b> Supplier response: <span class="font-mono" x-text="JSON.stringify(prep[o.fbKey].preview)"></span></p><p>Ship to: <span x-text="prep[o.fbKey].payload.shipping_name+' · '+prep[o.fbKey].payload.shipping_phone"></span> · <span x-text="prep[o.fbKey].payload.cart_items.length+' line(s), shipping ৳'+prep[o.fbKey].payload.shipping_charge"></span></p>
+          <label class="flex items-center gap-2 mt-1"><input type="checkbox" x-model="conf[o.fbKey]"/> Remember district/thana mapping</label>
+          <button class="btn-primary mt-1" @click="submit(o)" :disabled="busy">Confirm &amp; submit to DropBazarBD</button></div></template></div></template>
+      <div class="flex flex-wrap gap-2"><button class="btn-ghost" @click="prepare(o)" :disabled="busy||(ordRec[o.fbKey]&&['placed','submitting'].includes(ordRec[o.fbKey].state))">Preview order</button>
+        <button class="btn-ghost" @click="refreshOrd(o)" :disabled="busy||!(o.dbz&&o.dbz.orderId)">Refresh from supplier</button>
+        <button class="btn-ghost" style="color:#B91C1C" @click="cancelOrd(o)" :disabled="busy||!(o.dbz&&o.dbz.orderId)">Cancel at supplier</button></div></div></template>
+  </div>
+
+  <!-- ═══ 8. Sync & logs ═══ -->
+  <div x-show="activeTab==='dbz_sync'" class="space-y-3">
+    <div class="dd-card p-4 space-y-2"><div class="flex flex-wrap gap-2"><button class="btn-primary text-xs" @click="syncNow(false)" :disabled="busy">Sync updated products</button><button class="btn-ghost text-xs" @click="syncNow(true)" :disabled="busy">Full sync (also detects unavailable)</button><button class="btn-ghost text-xs" @click="loadSyncLogs()" :disabled="busy"><i class="fa-solid fa-rotate"></i></button></div>
+      <p class="text-xs" style="color:var(--fg2)" x-show="syncInfo&&syncInfo.last" x-text="syncInfo&&syncInfo.last?('Last: '+syncInfo.last.mode+' · scanned '+syncInfo.last.scanned+' · updated '+syncInfo.last.updated+' · new at supplier '+syncInfo.last.newAvailable+' · unavailable '+syncInfo.last.unavailable+' · errors '+syncInfo.last.errors+(syncInfo.last.truncated?' · truncated':'')+(syncInfo.last.error?' · '+syncInfo.last.error:'')):''"></p>
+      <p class="text-xs" style="color:var(--fg3)">Sync never imports new products by itself, never deletes, keeps your BANA categories and profit settings, and uses updated_since for incremental runs.</p></div>
+    <div class="dd-card overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-left" style="color:var(--fg3)"><th class="p-2">When</th><th>Type</th><th>Details</th><th>By</th></tr></thead><tbody><template x-for="h in logs" :key="h.t+h.type"><tr class="border-t"><td class="p-2 whitespace-nowrap" x-text="new Date(h.t).toLocaleString()"></td><td x-text="h.type"></td><td class="break-all" x-text="logText(h)"></td><td x-text="h.by||''"></td></tr></template></tbody></table></div>
+  </div>
+
+  <!-- ═══ Import preview modal ═══ -->
+  <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2" style="background:rgba(0,0,0,.55)" x-show="pv||pvBusy" x-cloak @click.self="pv=null;pvBusy=false">
+    <div class="dd-card w-full max-w-3xl max-h-[92vh] overflow-y-auto p-4 space-y-3">
+      <div x-show="pvBusy" class="text-center py-10"><i class="fa-solid fa-spinner fa-spin"></i></div>
+      <template x-if="pv"><div class="space-y-3">
+        <div class="flex justify-between gap-2"><b class="text-sm" x-text="'Import supplier product #'+pv.id"></b><button class="btn-ghost text-xs" @click="pv=null">✕</button></div>
+        <div class="flex gap-2 overflow-x-auto"><template x-for="im in pv.images" :key="im"><label class="shrink-0 text-center"><img :src="im" class="h-24 rounded" loading="lazy" alt=""/><input type="checkbox" :checked="!pvForm.dropImgs[im]" @change="pvForm.dropImgs[im]=!$event.target.checked"/></label></template></div>
+        <div class="text-xs text-amber-700" x-show="pv.dupLevel!=='none'">⚠ Possible duplicate of: <template x-for="m in pv.dupMatches" :key="m.key"><b x-text="m.name+'  '"></b></template> — import will go to Duplicate Review unless you resolve it first.</div>
+        <div><label class="dd-label">Title</label><input class="dd-input" x-model="pvForm.title"/></div>
+        <div><label class="dd-label">Description</label><textarea class="dd-input" rows="4" x-model="pvForm.description"></textarea></div>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div><label class="dd-label">BANA category <span class="text-red-600">*</span></label><select class="dd-input" x-model="pvForm.banaCat"><option value="">— choose —</option><template x-for="b in banaCats" :key="b.key"><option :value="b.name" x-text="b.name"></option></template></select>
+            <label class="flex items-center gap-2 text-[11px] mt-1"><input type="checkbox" x-model="pvForm.remember"/> Remember this mapping for “<span x-text="pv.categories[0]&&pv.categories[0].name"></span>”</label></div>
+          <div class="text-xs space-y-1"><p>Wholesale/cost: <b x-text="'৳'+pv.pricing.cost"></b></p><p>Supplier suggested price: <b x-text="pv.suggested?'৳'+pv.suggested:'—'"></b></p><p>Stock: <b x-text="pv.stock===false?'Out of stock':'In stock'"></b></p></div>
+          <div><label class="dd-label">Profit % (blank = global <span x-text="st&&st.settings.pricing.globalPct"></span>%)</label><input class="dd-input" type="number" step="0.5" min="0" x-model="pvForm.pct"/></div>
+          <div><label class="dd-label">BANA reseller price (৳) — calculated; edit to override</label><input class="dd-input" type="number" min="0" x-model="pvForm.sell" :placeholder="calcSell(pv)"/><p class="text-[11px]" style="color:var(--fg3)" x-text="'Calculated: ৳'+calcSell(pv)+' · must not be below ৳'+pv.pricing.cost"></p></div></div>
+        <div class="text-xs" x-show="pv.variants.length"><b>Variants:</b> <template x-for="v in pv.variants" :key="v.vid"><span class="inline-block px-2 py-0.5 m-0.5 rounded" style="background:var(--bg2)" x-text="v.unit+': '+v.attribute+' · ৳'+v.cost+(v.stock===false?' (out)':'')"></span></template></div>
+        <label class="flex items-center gap-2 text-xs"><input type="checkbox" checked disabled/> Reseller-only visibility (always on for Bangladesh API products)</label>
+        <label class="flex items-center gap-2 text-xs"><input type="checkbox" x-model="pvForm.active"/> Active immediately</label>
+        <div class="flex gap-2"><button class="btn-primary text-xs" @click="importPreview()" :disabled="busy||!pvForm.banaCat">Import product</button><button class="btn-ghost text-xs" @click="pv=null">Cancel</button></div></div></template></div></div>
+
+  <!-- ═══ Bulk import modal ═══ -->
+  <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2" style="background:rgba(0,0,0,.55)" x-show="bulk" x-cloak @click.self="!busy&&(bulk=null)">
+    <div class="dd-card w-full max-w-lg max-h-[92vh] overflow-y-auto p-4 space-y-3" x-show="bulk">
+      <b class="text-sm" x-text="'Bulk import — '+(bulk&&bulk.ids.length)+' product(s)'"></b>
+      <div><label class="dd-label">BANA category (optional if supplier category is mapped)</label><select class="dd-input" x-model="bulk.cat"><option value="">Use saved category mapping</option><template x-for="b in banaCats" :key="b.key"><option :value="b.name" x-text="b.name"></option></template></select></div>
+      <div class="h-2 rounded" style="background:var(--bg2)" x-show="busy||bulk.done"><div class="h-2 rounded" style="background:var(--accent)" :style="'width:'+Math.round(100*bulk.progress/Math.max(1,bulk.ids.length))+'%'"></div></div>
+      <template x-if="bulk.report"><div class="text-xs space-y-1"><p>Total selected: <b x-text="bulk.report.total"></b></p><p>Successfully imported: <b x-text="bulk.report.imported"></b></p><p>Duplicates (sent to review): <b x-text="bulk.report.duplicates"></b></p><p>Skipped (already linked/decided): <b x-text="bulk.report.skipped"></b></p><p>Failed: <b x-text="bulk.report.failed"></b></p><p>Need category selection: <b x-text="bulk.report.needsCategory"></b></p>
+        <ul class="list-disc pl-4" style="color:#B91C1C"><template x-for="r in bulk.report.items.filter(x=>x.result==='failed')" :key="r.pid"><li x-text="'#'+r.pid+': '+r.reason"></li></template></ul></div></template>
+      <div class="flex gap-2"><button class="btn-primary text-xs" @click="runBulk()" :disabled="busy||bulk.done">Start import</button><button class="btn-ghost text-xs" @click="bulk=null" :disabled="busy">Close</button></div></div></div>
+</div>
+
+
 <div x-show="String(activeTab).startsWith('cj_')" x-cloak x-data="cjMgr()" x-init="$watch('activeTab',t=>onTab(t));onTab(activeTab)" class="animate-fade-in space-y-4">
 
   <!-- 1. API Connections -->
@@ -4518,7 +4731,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
     {id:'delivery',icon:'fa-solid fa-truck-fast',label:'ডেলিভারি'},
   ],
 
-  tabLabels:{cj_api:'API Connections',cj_cats:'CJ Product Categories',cj_products:'All Supplier Products',cj_imported:'Imported Products',cj_bulk:'Bulk Import',cj_pricing:'Profit & Pricing Settings',cj_delivery:'Delivery Charge Settings',cj_sync:'Product Synchronization',cj_history:'Import History',subs:'প্রোডাক্ট অ্যাপ্রুভাল',mysubs:'আমার জমা দেওয়া পণ্য',team:'স্টাফ ও অ্যাক্সেস',reslinks:'রিসেলার লিংক',blocklist:'ফ্রড ও ব্লকলিস্ট',sup_keys:'API কী',sup_import:'পণ্য ইমপোর্ট',sup_intl:'ইন্টারন্যাশনাল ক্যাটাগরি',sup_ship:'ইন্টারন্যাশনাল ডেলিভারি',sup_orders:'সাপ্লায়ার অর্ডার',
+  tabLabels:{dbz_api:'BD API Connection',dbz_products:'BD Supplier Products',dbz_cats:'BD Category Mapping',dbz_imported:'BD Imported Products',dbz_profit:'BD Profit Management',dbz_dups:'BD Duplicate Review',dbz_orders:'BD Supplier Orders',dbz_sync:'BD Sync & Logs',cj_api:'API Connections',cj_cats:'CJ Product Categories',cj_products:'All Supplier Products',cj_imported:'Imported Products',cj_bulk:'Bulk Import',cj_pricing:'Profit & Pricing Settings',cj_delivery:'Delivery Charge Settings',cj_sync:'Product Synchronization',cj_history:'Import History',subs:'প্রোডাক্ট অ্যাপ্রুভাল',mysubs:'আমার জমা দেওয়া পণ্য',team:'স্টাফ ও অ্যাক্সেস',reslinks:'রিসেলার লিংক',blocklist:'ফ্রড ও ব্লকলিস্ট',sup_keys:'API কী',sup_import:'পণ্য ইমপোর্ট',sup_intl:'ইন্টারন্যাশনাল ক্যাটাগরি',sup_ship:'ইন্টারন্যাশনাল ডেলিভারি',sup_orders:'সাপ্লায়ার অর্ডার',
     dashboard:'ড্যাশবোর্ড',upload:'পণ্য আপলোড',products:'সব পণ্য',categories:'ক্যাটাগরি',sections:'সেকশন',
     assignment:'পণ্য অ্যাসাইনমেন্ট',eid:'ঈদ কালেকশন',pinned:'পিন করা পণ্য',hanger:'হ্যাঙ্গার পণ্য',orders:'নতুন অর্ডার',ordproc:'অর্ডার প্রসেসিং',delivered:'ডেলিভারি',cancelled:'বাতিল অর্ডার',history:'গ্রাহক ইতিহাস',reshist:'রিসেলার ইতিহাস',
     notifications:'নোটিফিকেশন',buttons:'কাস্টম বাটন',banners:'ব্যানার ও কভার',settings:'সেটিংস',fbmeta:'Facebook/Meta Settings',appcfg:'অ্যান্ড্রয়েড অ্যাপ',signupguard:'অ্যাকাউন্ট লিমিট (আইপি/ডিভাইস)',refpay:'রেফারেল পেআউট',appearance:'থিম ও কালার',
@@ -4698,12 +4911,13 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
     {id:'money',label:'ওয়ালেট ও টাকা',ic:'fa-wallet',tabs:['custwallet','deposits','withdrawals','baladj']},
     {id:'supplier',label:'সাপ্লায়ার API',ic:'fa-plug',tabs:['sup_keys','sup_import','sup_intl','sup_ship','sup_orders']},
     {id:'dropship',label:'Dropshipping Management',ic:'fa-boxes-packing',tabs:['cj_api', 'cj_cats', 'cj_products', 'cj_imported', 'cj_bulk', 'cj_pricing', 'cj_delivery', 'cj_sync', 'cj_history']},
+    {id:'bdapi',label:'Bangladesh Reselling API',ic:'fa-flag',tabs:['dbz_api','dbz_products','dbz_cats','dbz_imported','dbz_profit','dbz_dups','dbz_orders','dbz_sync']},
     {id:'resell',label:'রিসেলিং',ic:'fa-store',tabs:['resellers','dues','reslinks','vendors','recharges','services','svcorders','resellcfg']},
     {id:'content',label:'কনটেন্ট ও সাপোর্ট',ic:'fa-bullhorn',tabs:['notifications','buttons','banners','tickets']},
     {id:'settings',label:'সেটিংস ও থিম',ic:'fa-gear',tabs:['settings','fbmeta','appearance','appcfg','signupguard']},
     {id:'team',label:'স্টাফ ও অ্যাক্সেস',ic:'fa-user-shield',tabs:['team']}
   ],
-  tabIcons:{ordproc:'fa-gears',dues:'fa-hand-holding-dollar',cj_api:'fa-plug',cj_cats:'fa-sitemap',cj_products:'fa-store',cj_imported:'fa-box-open',cj_bulk:'fa-boxes-packing',cj_pricing:'fa-percent',cj_delivery:'fa-truck-fast',cj_sync:'fa-rotate',cj_history:'fa-clock-rotate-left',appcfg:'fa-mobile-screen-button',signupguard:'fa-shield-halved',fbmeta:'fa-bullhorn',refpay:'fa-users',subs:'fa-clipboard-check',mysubs:'fa-paper-plane',team:'fa-user-shield',delivered:'fa-truck-fast',cancelled:'fa-ban',history:'fa-clock-rotate-left',reshist:'fa-people-group',reslinks:'fa-link',blocklist:'fa-user-slash',sup_keys:'fa-key',sup_import:'fa-cloud-arrow-down',sup_intl:'fa-earth-asia',sup_ship:'fa-plane-departure',sup_orders:'fa-truck-arrow-right',dashboard:'fa-chart-line',upload:'fa-cloud-arrow-up',products:'fa-boxes-stacked',categories:'fa-tags',sections:'fa-layer-group',assignment:'fa-arrows-up-down-left-right',eid:'fa-moon',pinned:'fa-thumbtack',hanger:'fa-star',orders:'fa-receipt',custwallet:'fa-user-clock',deposits:'fa-arrow-down',withdrawals:'fa-arrow-up',resellers:'fa-store',vendors:'fa-industry',notifications:'fa-bell',buttons:'fa-hand-pointer',banners:'fa-images',tickets:'fa-headset',settings:'fa-gear',appearance:'fa-palette',recharges:'fa-mobile-screen',services:'fa-briefcase',svcorders:'fa-clipboard-list',resellcfg:'fa-sliders'},
+  tabIcons:{dbz_api:'fa-plug',dbz_products:'fa-store',dbz_cats:'fa-sitemap',dbz_imported:'fa-box-open',dbz_profit:'fa-percent',dbz_dups:'fa-clone',dbz_orders:'fa-truck-fast',dbz_sync:'fa-rotate',ordproc:'fa-gears',dues:'fa-hand-holding-dollar',cj_api:'fa-plug',cj_cats:'fa-sitemap',cj_products:'fa-store',cj_imported:'fa-box-open',cj_bulk:'fa-boxes-packing',cj_pricing:'fa-percent',cj_delivery:'fa-truck-fast',cj_sync:'fa-rotate',cj_history:'fa-clock-rotate-left',appcfg:'fa-mobile-screen-button',signupguard:'fa-shield-halved',fbmeta:'fa-bullhorn',refpay:'fa-users',subs:'fa-clipboard-check',mysubs:'fa-paper-plane',team:'fa-user-shield',delivered:'fa-truck-fast',cancelled:'fa-ban',history:'fa-clock-rotate-left',reshist:'fa-people-group',reslinks:'fa-link',blocklist:'fa-user-slash',sup_keys:'fa-key',sup_import:'fa-cloud-arrow-down',sup_intl:'fa-earth-asia',sup_ship:'fa-plane-departure',sup_orders:'fa-truck-arrow-right',dashboard:'fa-chart-line',upload:'fa-cloud-arrow-up',products:'fa-boxes-stacked',categories:'fa-tags',sections:'fa-layer-group',assignment:'fa-arrows-up-down-left-right',eid:'fa-moon',pinned:'fa-thumbtack',hanger:'fa-star',orders:'fa-receipt',custwallet:'fa-user-clock',deposits:'fa-arrow-down',withdrawals:'fa-arrow-up',resellers:'fa-store',vendors:'fa-industry',notifications:'fa-bell',buttons:'fa-hand-pointer',banners:'fa-images',tickets:'fa-headset',settings:'fa-gear',appearance:'fa-palette',recharges:'fa-mobile-screen',services:'fa-briefcase',svcorders:'fa-clipboard-list',resellcfg:'fa-sliders'},
   get activeHub(){return this.visibleHubs.find(h=>h.tabs.includes(this.activeTab))||null},
   goHub(h){const t=h.tabs.includes(this.activeTab)?this.activeTab:h.tabs[0];this.goTab(t)},
   // ══════════ কুরিয়ার ট্র্যাকিং (ম্যানুয়াল, API ছাড়া) ══════════
@@ -7735,6 +7949,103 @@ function cjMgr(){return{
   async loadReqs(){try{this.reqs=(await this.call('GET','/delivery-requests')).list}catch(e){}},
   async setReq(r,st){await this.wrap(async()=>{await this.call('PATCH','/delivery-requests/'+encodeURIComponent(r.ref),{status:st});r.status=st;this.toast('Updated ✅')})},
   async loadHist(){try{this.hist=(await this.call('GET','/history?limit=200')).list}catch(e){this.toast(e.message,'error')}}
+}}
+
+</script>
+<script>
+/* Bangladesh Reselling API (DropBazarBD) — অ্যাডমিন মডিউল। সব রিকোয়েস্ট Render ব্যাকএন্ডে (/api/admin/dbz/*), অ্যাডমিনের Firebase ID-টোকেনসহ।
+   API টোকেন/ওয়েবহুক সিক্রেট এই পেজে কখনো পড়া যায় না (শুধু লেখা যায়)। International/CJ কোড থেকে সম্পূর্ণ আলাদা। */
+function dbzMgr(){return{
+  api:(localStorage.getItem('dd_cj_api')||(window.DD_CONFIG&&window.DD_CONFIG.renderUrl)||'').replace(/\/+$/,''),
+  get P(){return Alpine.$data(document.documentElement)},
+  busy:false,msg:'',err:'',st:null,dash:null,wallet:null,sec:{token:'',webhook:''},baseUrl:'',ss:{autoIntervalHours:0,inStockQty:100,syncContent:false},
+  mode:'products',f:{search:'',category_id:'',stock:'',imported:''},page:1,rows:[],hasMore:false,total:null,loading:false,sel:{},supCats:[],banaCats:[],catMap:{},job:null,_jt:null,
+  posts:[],pv:null,pvBusy:false,pvForm:{},bulk:null,
+  imp:{rows:[],total:0},impQ:'',impPage:1,impFilter:'',impSel:{},bulkCat:'',
+  pf:{pct:30},pv2:null,dups:[],ordRec:{},prep:{},loc:{},conf:{},syncInfo:null,logs:[],_loaded:{},
+  get selCount(){return Object.values(this.sel).filter(Boolean).length},
+  get impSelCount(){return Object.values(this.impSel).filter(Boolean).length},
+  get dot(){if(!this.api)return{c:'#9CA3AF',t:'Not configured — enter the Render URL'};if(this.err&&!this.st)return{c:'#DC2626',t:'Backend unreachable / error'};if(!this.st)return{c:'#9CA3AF',t:'Unknown — open API Connection'};
+    if(!this.st.secrets.token.set)return{c:'#DC2626',t:'API token not set'};if(!this.st.settings.enabled)return{c:'#F59E0B',t:'Integration disabled'};const t=this.st.lastTest;
+    if(t&&t.ok)return{c:'#16A34A',t:'Connected to DropBazarBD'};if(t&&!t.ok)return{c:'#DC2626',t:'Last connection test failed'};return{c:'#F59E0B',t:'Enabled — run “Test connection”'}},
+  get dashCards(){const d=this.dash||{};return[['Supplier products',d.totalSupplierProducts==null?'—':d.totalSupplierProducts],['Imported',d.imported],['Duplicates (pending)',d.duplicatesPending],['Out of stock',d.outOfStock],['Active reselling',d.activeReselling],['Supplier orders',d.supplierOrders],['Delivered',d.delivered],['Wallet balance',d.wallet?'৳'+d.wallet.available:'—']]},
+  get bdOrders(){const raw=(this.P&&this.P.fbOrders)||[];return raw.filter(o=>o&&(Array.isArray(o.items)?o.items:Object.values(o.items||{})).some(i=>String((i&&i.id)||'').startsWith('dbz_'))).map(o=>({...o,items:Array.isArray(o.items)?o.items:Object.values(o.items||{})})).sort((a,b)=>String(b.timestamp||'').localeCompare(String(a.timestamp||''))).slice(0,150)},
+  async call(method,path,body){
+    if(!this.api)throw new Error('Set the Render backend URL first');const t=await window.$adminTok();if(!t)throw new Error('Not signed in');
+    const r=await fetch(this.api+'/api/admin/dbz'+path,{method,headers:{Authorization:'Bearer '+t,...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body!==undefined?JSON.stringify(body):undefined});
+    let j={};try{j=await r.json()}catch(e){}if(!r.ok||j.ok===false)throw new Error(j.message||('HTTP '+r.status));return j},
+  async run(fn,okMsg){this.busy=true;this.err='';this.msg='';try{const v=await fn();if(okMsg)this.msg=okMsg;return v}catch(e){this.err=String(e.message||e).slice(0,300)}finally{this.busy=false}},
+  saveApi(){try{localStorage.setItem('dd_cj_api',this.api)}catch(e){}this.loadStatus()},
+  onTab(t){if(!String(t).startsWith('dbz_'))return;if(!this.api)return;
+    if(!this._loaded.st){this._loaded.st=1;this.loadStatus()}
+    if(t==='dbz_api'){this.loadDash();this.loadWallet()}
+    if(['dbz_products','dbz_cats','dbz_imported'].includes(t)&&!this._loaded.bc){this._loaded.bc=1;this.loadBana()}
+    if(['dbz_products','dbz_cats'].includes(t)&&!this._loaded.sc){this._loaded.sc=1;this.loadSupCats(false)}
+    if(t==='dbz_products'){if(!this._loaded.pr){this._loaded.pr=1;this.loadProducts()}this.pollJob()}
+    if(t==='dbz_imported')this.loadImported();if(t==='dbz_profit'){this.pf.pct=this.st?this.st.settings.pricing.globalPct:30}
+    if(t==='dbz_dups')this.loadDups();if(t==='dbz_orders')this.loadOrders();if(t==='dbz_sync')this.loadSyncLogs()},
+  /* ── connection ── */
+  async loadStatus(){await this.run(async()=>{const j=await this.call('GET','/status');this.st=j;this.baseUrl=j.settings.baseUrl;this.ss={...j.settings.sync};this.pf.pct=j.settings.pricing.globalPct})},
+  async loadDash(){await this.run(async()=>{this.dash=(await this.call('GET','/dashboard')).dashboard})},
+  async loadWallet(){await this.run(async()=>{this.wallet=(await this.call('GET','/wallet')).wallet})},
+  async setEnabled(v){await this.run(async()=>{await this.call('PUT','/settings',{enabled:!!v});await this.loadStatus()},v?'Enabled':'Disabled')},
+  async saveConn(){await this.run(async()=>{await this.call('PUT','/settings',{baseUrl:this.baseUrl||undefined});const b={};if(this.sec.token)b.token=this.sec.token;if(this.sec.webhook)b.webhook=this.sec.webhook;if(Object.keys(b).length)await this.call('PUT','/secrets',b);this.sec={token:'',webhook:''};await this.loadStatus()},'Saved')},
+  async test(){await this.run(async()=>{await this.call('POST','/test');await this.loadStatus()},'Connection test finished')},
+  async saveSync(){await this.run(async()=>{await this.call('PUT','/settings',{sync:this.ss});await this.loadStatus()},'Sync settings saved')},
+  /* ── catalog ── */
+  async loadProducts(force){this.loading=true;this.err='';try{
+    const q=new URLSearchParams({page:this.page,per_page:20});if(this.f.search)q.set('search',this.f.search);if(this.f.category_id)q.set('category_id',this.f.category_id);
+    if(this.mode==='products'){if(this.f.stock)q.set('stock',this.f.stock);if(this.f.imported)q.set('imported',this.f.imported);const j=await this.call('GET','/products?'+q);this.rows=j.rows;this.hasMore=j.hasMore;this.total=j.total}
+    else{const j=await this.call('GET','/posts?'+q);this.posts=j.rows;this.hasMore=j.hasMore;this.total=j.total}
+  }catch(e){this.err=String(e.message||e).slice(0,300);this.rows=[];this.posts=[]}finally{this.loading=false}},
+  selectAll(){this.rows.forEach(r=>{if(r.importStatus!=='imported'&&r.importStatus!=='linked')this.sel[r.id]=true})},
+  async loadBana(){await this.run(async()=>{this.banaCats=(await this.call('GET','/bana-categories')).list;this.catMap=(await this.call('GET','/catmap')).map||{}})},
+  async loadSupCats(refresh){await this.run(async()=>{this.supCats=(await this.call('GET','/supplier-categories'+(refresh?'?refresh=1':''))).list||[];if(!this.supCats.length&&!refresh){this.supCats=(await this.call('GET','/supplier-categories?refresh=1')).list||[]}})},
+  calcSell(p){const cost=Number(p.pricing.cost)||0,pct=this.pvForm.pct!==''&&this.pvForm.pct!=null?Number(this.pvForm.pct):Number(this.st?this.st.settings.pricing.globalPct:0);return cost+Math.round(cost*Math.round(pct*100)/10000)},
+  async openPreview(id,groupId){this.pv=null;this.pvBusy=true;try{const j=await this.call('GET','/products/'+id);const p=j.product;this.pv=p;
+      this.pvForm={title:p.title,description:p.description||p.note||'',banaCat:p.suggestedBanaCat||'',pct:'',sell:'',active:true,remember:false,dropImgs:{},groupId:groupId||p.groupId||null}}
+    catch(e){this.err=String(e.message||e).slice(0,300)}finally{this.pvBusy=false}},
+  async importPreview(){const p=this.pv,F=this.pvForm;if(!F.banaCat)return;
+    const item={pid:p.id,banaCat:F.banaCat,title:F.title,description:F.description,images:p.images.filter(u=>!F.dropImgs[u]),pctOverride:F.pct===''||F.pct==null?null:Number(F.pct),sellPrice:F.sell?Number(F.sell):undefined,active:F.active,rememberCategory:F.remember,groupId:F.groupId};
+    await this.run(async()=>{const j=await this.call('POST','/import',{items:[item]});const r=j.results[0];
+      if(r.result==='imported'){this.msg='Imported — now visible to approved resellers only';this.pv=null;await this.loadProducts();await this.loadBana()}
+      else if(r.result==='duplicate'){this.msg='Possible duplicate — sent to Duplicate Review';this.pv=null;await this.loadProducts()}
+      else this.err=(r.reason||r.result)+''})},
+  openBulk(){this.bulk={ids:Object.keys(this.sel).filter(k=>this.sel[k]).map(Number),cat:'',progress:0,done:false,report:null}},
+  async runBulk(){const b=this.bulk;if(!b)return;await this.run(async()=>{const items=[];const all={total:0,imported:0,duplicates:0,skipped:0,failed:0,needsCategory:0,items:[]};
+    for(let i=0;i<b.ids.length;i+=15){const chunk=b.ids.slice(i,i+15).map(pid=>({pid,banaCat:b.cat||undefined}));const j=await this.call('POST','/import',{items:chunk});
+      for(const k of Object.keys(all))if(k!=='items')all[k]+=j.counts[k]||0;all.items.push(...j.results);b.progress=Math.min(b.ids.length,i+15);b.report={...all}}
+    b.done=true;this.sel={};await this.loadProducts()})},
+  async importAll(){if(!confirm('Import ALL supplier products matching the current filters (max 500 per run)? Products without a mapped BANA category are skipped and reported.'))return;
+    await this.run(async()=>{const j=await this.call('POST','/import/all',{categoryId:this.f.category_id||undefined,search:this.f.search||undefined,max:500});this.job=j.job;this.pollJob(true)},'Import job started')},
+  pollJob(force){clearTimeout(this._jt);const tick=async()=>{try{const j=await this.call('GET','/jobs');this.job=j.import;if(j.import&&j.import.state==='running'){this._jt=setTimeout(tick,3000)}else if(force){await this.loadProducts()}}catch(e){}};tick()},
+  /* ── category mapping ── */
+  setMap(c,v){this.catMap={...this.catMap,[c.id]:v?{banaCat:v,supplierName:c.name}:null}},
+  async saveMap(){await this.run(async()=>{const m={};for(const [k,v] of Object.entries(this.catMap))m[k]=v||null;this.catMap=(await this.call('PUT','/catmap',{map:m})).map||{}},'Category mapping saved')},
+  /* ── imported + profit ── */
+  async loadImported(){await this.run(async()=>{const q=new URLSearchParams({page:this.impPage,size:30,q:this.impQ,filter:this.impFilter});this.imp=await this.call('GET','/imported?'+q)})},
+  async setPct(r,v){await this.run(async()=>{await this.call('PUT','/pricing/product/'+r.pid,{pctOverride:v===''?null:Number(v)});await this.loadImported()},'Product profit updated')},
+  async bulkAssign(){const pids=Object.keys(this.impSel).filter(k=>this.impSel[k]).map(Number);await this.run(async()=>{await this.call('POST','/catmap/bulk-assign',{pids,banaCat:this.bulkCat});this.impSel={};await this.loadImported()},'Category assigned')},
+  async setActive(a){const pids=Object.keys(this.impSel).filter(k=>this.impSel[k]).map(Number);await this.run(async()=>{await this.call('POST','/imported/active',{pids,active:a});await this.loadImported()},a?'Activated':'Deactivated')},
+  async pricePreview(scope){await this.run(async()=>{this.pv2=await this.call('POST','/pricing/preview',{scope,globalPct:Number(this.pf.pct)})})},
+  async priceApply(scope,reset){const msg=reset?'Apply to ALL products and RESET every individual profit override?':'Apply this profit to '+(scope==='all'?'ALL imported products (custom per-product profits are kept)':'the selected products')+'?';if(!confirm(msg))return;
+    const pids=Object.keys(this.impSel).filter(k=>this.impSel[k]).map(Number);await this.run(async()=>{const j=await this.call('POST','/pricing/apply',{scope,pids,globalPct:Number(this.pf.pct),resetOverrides:!!reset});this.pv2=null;await this.loadStatus();this.msg=j.updated+' product price(s) recalculated at '+j.globalPct+'%'})},
+  /* ── duplicates ── */
+  async loadDups(){await this.run(async()=>{this.dups=(await this.call('GET','/dup')).list})},
+  async dupAct(d,action,linkKey){await this.run(async()=>{await this.call('POST','/dup/'+d.pid+'/resolve',{action,linkKey});await this.loadDups()},action==='separate'?'Marked — now import it again from Supplier Products':'Done')},
+  /* ── orders ── */
+  async loadOrders(){await this.run(async()=>{const l=(await this.call('GET','/orders')).list||[];const m={};l.forEach(r=>{m[r.orderKey]=r});this.ordRec=m})},
+  async prepare(o){const k=o.fbKey;this.loc[k]=this.loc[k]||{district_id:'',thana_id:''};await this.run(async()=>{const L=this.loc[k];this.prep={...this.prep,[k]:(await this.call('POST','/orders/prepare',{orderKey:k,district_id:L.district_id||undefined,thana_id:L.thana_id||undefined})).prep}})},
+  async submit(o){const k=o.fbKey,p=this.prep[k];if(!p||!p.ok)return;if(!confirm('Submit this order to DropBazarBD now? It will be placed at the supplier (COD to the customer).'))return;
+    await this.run(async()=>{const L=this.loc[k]||{};await this.call('POST','/orders/submit',{orderKey:k,hash:p.hash,district_id:L.district_id||undefined,thana_id:L.thana_id||undefined,remember:!!this.conf[k]});delete this.prep[k];await this.loadOrders()},'Order submitted to DropBazarBD')},
+  async refreshOrd(o){await this.run(async()=>{await this.call('POST','/orders/refresh',{orderKey:o.fbKey});await this.loadOrders()},'Refreshed')},
+  async cancelOrd(o){if(!confirm('Cancel this order at DropBazarBD? (BANA order status is not changed automatically.)'))return;await this.run(async()=>{await this.call('POST','/orders/cancel',{orderKey:o.fbKey});await this.loadOrders()},'Cancelled at supplier')},
+  async applyStatus(o){const s=o.dbz&&o.dbz.suggestedBanaStatus;if(!s)return;if(!confirm('Set BANA order status to “'+s+'”? This runs the normal status flow (customer message, commissions, dues).'))return;
+    try{await this.P.updateOrderStatus(o.fbKey,s);this.msg='Status updated'}catch(e){this.err=String(e.message||e)}},
+  /* ── sync / logs ── */
+  async syncNow(full){await this.run(async()=>{await this.call('POST','/sync/run',{full:!!full});this.msg='Sync started — see Sync & Logs';setTimeout(()=>this.loadSyncLogs(),4000)})},
+  async loadSyncLogs(){await this.run(async()=>{this.syncInfo=await this.call('GET','/sync');this.logs=(await this.call('GET','/logs?limit=150')).list})},
+  logText(h){const o={...h};delete o.t;delete o.type;delete o.by;return JSON.stringify(o).slice(0,260)}
 }}
 
 </script>
