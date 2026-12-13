@@ -7987,7 +7987,11 @@ function dbzMgr(){return{
     catch(x){const e=new Error('Cannot reach the Render backend (network / CORS)');e.net=true;throw e}
     let j={};try{j=await r.json()}catch(e){}
     if(!r.ok||j.ok===false){const e=new Error(j.message||j.code||('HTTP '+r.status));e.status=r.status;e.code=j.code;throw e}return j},
-  async ping(){try{const r=await fetch(this.api+'/api/dbz/ping',{cache:'no-store'});if(r.status===404)return{state:'missing'};const j=await r.json().catch(()=>({}));return j.ok?{state:'ok'}:{state:'mount-failed',error:j.error||'unknown'}}catch(x){return{state:'unreachable'}}},
+  async ping(){try{const r=await fetch(this.api+'/api/dbz/ping',{cache:'no-store'});const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(x){}
+    if(r.status===404)return{state:'missing'};if(j&&j.ok===true)return{state:'ok'};if(j&&j.ok===false&&j.error)return{state:'mount-failed',error:j.error};
+    return{state:'unexpected',status:r.status,body:t.slice(0,140).replace(/\s+/g,' ')}}catch(x){return{state:'unreachable'}}},
+  unexpectedMsg(p){const s=p.status;return{title:'The server gave an unexpected answer (HTTP '+s+')',cause:'The check address '+this.api+'/api/dbz/ping answered: “'+(p.body||'(empty)')+'”.',
+    fix:s>=500?['The Render server is restarting, still deploying, or crashing. Open Render → your service → Logs and send me the last red lines.','Wait about a minute and press Refresh.']:s===429?['Too many requests from your network. Wait one minute and press Refresh.']:s===403?['Your site is not in ALLOWED_ORIGINS on Render. Add '+location.origin+' and redeploy.']:['Open '+this.api+'/api/dbz/ping in a new browser tab and send me exactly what it shows.']}},
   async health(){try{const r=await fetch(this.api+'/healthz',{cache:'no-store'});const j=await r.json().catch(()=>({}));return{up:r.ok,originAllowed:j.originAllowed}}catch(x){return{up:false}}},
   async explain(e){
     const M=(title,cause,fix)=>({title,cause,fix}),st=e&&e.status,msg=String((e&&e.message)||'');
@@ -8001,6 +8005,7 @@ function dbzMgr(){return{
       if(p.state==='unreachable')return M('The Render server is not reachable','Got a 404 but the server does not answer the check request either.',['Open '+this.api+'/healthz in a new tab and make sure the server is running.']);
       if(p.state==='missing')return M('The server is running but it does not contain the Bangladesh API module (HTTP 404)','Your Render backend is an older version: the DropBazarBD files were not uploaded, or Render has not finished deploying them.',['Upload dbz-lib.js, dbz-core.js, route-dbz.js, server.js and app.js to the ROOT of your backend GitHub repo (dailydeal_server).','Open Render → your service → Events and wait until the latest deploy says “Live”.','If it says “Deploy failed”, open Logs and send me the error line.','Press Refresh here again.']);
       if(p.state==='mount-failed')return M('The Bangladesh module is present but failed to start','The files are on the server but crashed while loading: “'+p.error+'”',['Fix what the message says (most often a missing file — upload all 5 files listed in the guide), redeploy, then press Refresh.','Render → Logs shows the same text after “DropBazarBD”.']);
+      if(p.state==='unexpected')return this.unexpectedMsg(p);
       return M('This API address was not found (HTTP 404)','The module is running, but the requested path does not exist (a frontend/backend version mismatch).',['Replace admin.html and the backend files with the latest versions from the same package.'])}
     if(st===401)return M('Admin login rejected (HTTP 401)','The server did not accept your session token.',['Log out and log in again.','Make sure you use the admin email, and that the Render FIREBASE_SERVICE_ACCOUNT_B64 belongs to this same Firebase project.']);
     if(st===403&&e.code==='ORIGIN')return M('Blocked by CORS (your site is not allowed)','The server refused requests from '+location.origin+'.',['Add '+location.origin+' to ALLOWED_ORIGINS in Render → Environment and redeploy.']);
@@ -8020,7 +8025,7 @@ function dbzMgr(){return{
       const h=await this.health();if(!h.up){add('Render server reachable',false,'No answer from '+this.api+'/healthz — wrong address, stopped, or still waking up (wait ~1 min).');return}
       add('Render server reachable',true);if(h.originAllowed===false){add('Website allowed by CORS',false,location.origin+' is not in ALLOWED_ORIGINS on Render.');return}add('Website allowed by CORS',true);
       const p=await this.ping();if(p.state==='missing'){add('Bangladesh module on server',false,'Server is running an older version — upload dbz-lib.js, dbz-core.js, route-dbz.js, server.js, app.js and wait for Render to deploy.');return}
-      if(p.state==='mount-failed'){add('Bangladesh module on server',false,'Failed to start: '+p.error);return}add('Bangladesh module on server',true);
+      if(p.state==='mount-failed'){add('Bangladesh module on server',false,'Failed to start: '+p.error);return}if(p.state==='unexpected'){add('Bangladesh module on server',false,'Server answered HTTP '+p.status+': '+p.body);return}add('Bangladesh module on server',true);
       let s;try{s=await this.call('GET','/status');this.st=s;add('Admin login accepted',true)}catch(e){add('Admin login accepted',false,(await this.explain(e)).title);return}
       add('API token saved',!!s.secrets.token.set,s.secrets.token.set?'':'Paste the DropBazarBD token and Save.');add('Webhook secret saved',!!s.secrets.webhook.set,s.secrets.webhook.set?'':'Needed only for live order-status updates.');
       add('Integration enabled',!!s.settings.enabled,s.settings.enabled?'':'Tick “Integration enabled”.');
