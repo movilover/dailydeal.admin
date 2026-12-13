@@ -7988,7 +7988,7 @@ function dbzMgr(){return{
     let j={};try{j=await r.json()}catch(e){}
     if(!r.ok||j.ok===false){const e=new Error(j.message||j.code||('HTTP '+r.status));e.status=r.status;e.code=j.code;throw e}return j},
   async ping(){try{const r=await fetch(this.api+'/api/dbz/ping',{cache:'no-store'});const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(x){}
-    if(r.status===404)return{state:'missing'};if(j&&j.ok===true)return{state:'ok'};if(j&&j.ok===false&&j.error)return{state:'mount-failed',error:j.error};
+    if(r.status===404||(r.status===401&&j&&j.code==='NO_AUTH'))return{state:'missing'};if(j&&j.ok===true)return{state:'ok'};if(j&&j.ok===false&&j.error)return{state:'mount-failed',error:j.error};
     return{state:'unexpected',status:r.status,body:t.slice(0,140).replace(/\s+/g,' ')}}catch(x){return{state:'unreachable'}}},
   unexpectedMsg(p){const s=p.status;return{title:'The server gave an unexpected answer (HTTP '+s+')',cause:'The check address '+this.api+'/api/dbz/ping answered: “'+(p.body||'(empty)')+'”.',
     fix:s>=500?['The Render server is restarting, still deploying, or crashing. Open Render → your service → Logs and send me the last red lines.','Wait about a minute and press Refresh.']:s===429?['Too many requests from your network. Wait one minute and press Refresh.']:s===403?['Your site is not in ALLOWED_ORIGINS on Render. Add '+location.origin+' and redeploy.']:['Open '+this.api+'/api/dbz/ping in a new browser tab and send me exactly what it shows.']}},
