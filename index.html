@@ -991,27 +991,33 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
 @keyframes ddspin{to{transform:rotate(360deg)}}
 .ddc-btn{display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:36px;padding:0 16px;border-radius:999px;border:1.5px solid #15803D;color:#15803D;background:rgba(22,163,74,.08);font-weight:700;font-size:13px}
 .ddc-open{display:flex;width:100%;justify-content:space-between;padding:14px 16px;margin-bottom:12px;border-radius:14px;background:#15803D;color:#fff;font-weight:700}
+.ddc-stages{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.ddc-stages button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 14px;border-radius:14px;color:#fff;font-weight:700;font-size:13px;text-align:left}
+.ddc-stages b{font-size:24px}
+.ddc-ok{align-self:center;color:#15803D;font-weight:700;font-size:13px}
 .ddc-field{display:block;width:100%;padding:12px;margin:8px 0;border-radius:12px;border:1px solid rgba(128,128,128,.4);background:transparent;color:var(--fg)}
 </style>
-<div x-data="ddCall()" @dd-call.window="open($event.detail)" @dd-ready.window="list=true" @dd-verify.window="ask($event.detail)">
+<div x-data="ddCall()" @dd-call.window="open($event.detail)" @dd-ready.window="list=$event.detail" @dd-verify.window="ask($event.detail)">
 <div x-show="v" x-cloak class="modal-overlay" style="z-index:330"><div class="modal-body p-6 w-full max-w-sm text-center" style="color:var(--fg)" role="dialog" aria-modal="true">
 <div class="ddv-ring" :class="step"><i class="fa-solid" :class="step==='done'?'fa-check':'fa-shield-halved'"></i></div>
 <p class="font-display text-xl" x-text="step==='ask'?'অর্ডার ভেরিফাই করবেন?':(step==='run'?'ভেরিফাই হচ্ছে…':'ভেরিফাই কমপ্লিট')"></p>
 <p class="text-sm my-3" style="color:var(--fg2)" x-text="v?'#'+v.id+' · '+(v.customerName||'')+' · '+(v.phone||''):''"></p>
-<div class="flex gap-2 justify-center" x-show="step==='ask'"><button type="button" class="btn-ghost" @click="v=null">বাতিল</button><button type="button" class="btn-primary" @click="verify()">ওকে</button></div>
+<div class="dd-card p-3 mb-3 text-left text-sm" x-show="step==='ask'"><p class="font-bold">📞 কাস্টমারের সাথে কথা হয়েছে</p><p x-text="v&&v.callConfirm?'ফলাফল: কাস্টমার প্রোডাক্ট '+v.callConfirm.result:''"></p><p x-text="v&&v.callConfirm?'নোট: '+(v.callConfirm.note||'নেই'):''"></p></div>
+<div class="flex gap-2 justify-center" x-show="step==='ask'"><button type="button" class="btn-ghost" @click="v=null">বাতিল</button><button type="button" class="btn-primary" @click="verify()">ভেরিফাই করুন</button></div>
 <button type="button" class="btn-primary" x-show="step==='done'" @click="v=null">ঠিক আছে</button>
 </div></div>
 <div x-show="list" x-cloak class="modal-overlay ddp" style="z-index:290"><div class="modal-body">
-<div class="ddp-head flex items-center justify-between mb-4"><p class="font-display text-xl" style="color:var(--fg)">ভেরিফাইড অর্ডার (বুকিং)</p><button type="button" class="btn-ghost" @click="list=false">ফিরে যান</button></div>
-<p x-show="!ddReady(fbOrders).length" style="color:var(--fg2)">বুকিংয়ের জন্য কোনো অর্ডার নেই। কল রিপোর্ট সাবমিট করে "ভেরিফাই" করলে অর্ডার এখানে আসবে।</p>
-<template x-for="r in ddReady(fbOrders)" :key="r.fbKey"><div class="dd-card p-4 mb-3 space-y-2" style="color:var(--fg)">
+<div class="ddp-head flex items-center justify-between mb-4"><p class="font-display text-xl" style="color:var(--fg)" x-text="list==='booked'?'বুকিং অর্ডার':'পেন্ডিং (বুকিং বাকি)'"></p><button type="button" class="btn-ghost" @click="list=''">ফিরে যান</button></div>
+<p x-show="!(list==='booked'?ddBooked(fbOrders):ddReady(fbOrders)).length" style="color:var(--fg2)" x-text="list==='booked'?'এখনো কোনো অর্ডার বুকিং হয়নি।':'বুকিং বাকি কোনো অর্ডার নেই। কল করে ভেরিফাই করলে অর্ডার এখানে আসবে।'"></p>
+<template x-for="r in (list==='booked'?ddBooked(fbOrders):ddReady(fbOrders))" :key="r.fbKey"><div class="dd-card p-4 mb-3 space-y-2" style="color:var(--fg)">
 <p class="font-bold" x-text="'#'+r.id+' · ৳'+(Number(r.total)||0)+' · '+r.status"></p>
 <p class="text-sm" x-text="(r.customerName||'')+' · '+(r.phone||'')+' · '+(r.address||'')+' '+(r.district||'')"></p>
 <template x-for="it in ordItems(r)"><p class="text-sm" x-text="'• '+(it.name||'পণ্য')+' × '+(it.qty||it.quantity||1)"></p></template>
-<p class="text-xs" x-show="r.callConfirm.verified">✅ ভেরিফিকেশন করা হয়েছে</p>
-<p class="text-sm" x-show="r.callConfirm.note" x-text="'📝 '+r.callConfirm.note"></p>
+<p class="text-xs" style="color:#15803D">✅ ভেরিফাইড · কাস্টমার প্রোডাক্ট নিবে</p>
+<p class="text-sm" x-show="r.callConfirm&&r.callConfirm.note" x-text="'📝 '+(r.callConfirm?r.callConfirm.note:'')"></p>
 <div class="flex flex-wrap gap-2">
-<button type="button" class="btn-primary" :disabled="op.busy===r.fbKey" @click="opMove(r,'প্রসেসিং')">বুকিং কনফার্ম করুন</button>
+<button type="button" class="btn-primary" :disabled="op.busy===r.fbKey" x-show="r.status==='পেন্ডিং'" @click="opMove(r,'প্রসেসিং')">বুকিং কনফার্ম করুন</button>
+<button type="button" class="btn-primary" :disabled="op.busy===r.fbKey" x-show="r.status==='প্রসেসিং'" @click="opMove(r,'পাঠানো হচ্ছে')">পাঠানো হয়েছে</button>
 <button type="button" class="btn-ghost" @click="viewOrder=r;orderDetailOpen=true">বিস্তারিত</button></div>
 </div></template>
 </div></div>
@@ -1021,16 +1027,17 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
 <div class="flex gap-2"><a class="btn-primary" :href="'tel:'+(o?o.phone:'')"><i class="fa-solid fa-phone mr-1"></i> কল দিন</a><button type="button" class="btn-ghost" @click="copy()">নম্বর কপি</button></div></div>
 <div class="dd-card p-4">
 <template x-for="c in ['নিবে','নিবে না','কল ধরেনি']" :key="c"><label class="ddc-field"><input type="radio" name="ddres" :value="c" x-model="result"> <span x-text="c==='কল ধরেনি'?'কাস্টমার কল ধরেনি':'কাস্টমার প্রোডাক্ট '+c"></span></label></template>
-<label class="ddc-field"><input type="checkbox" x-model="verified"> কাস্টমার ভেরিফিকেশন করা হয়েছে</label>
 <textarea class="ddc-field" rows="4" x-model="note" placeholder="অতিরিক্ত কিছু থাকলে লিখুন"></textarea>
-<button type="button" class="btn-primary w-full" style="justify-content:center" :disabled="busy" @click="save()" x-text="busy?'সেভ হচ্ছে…':'সাবমিট করুন'"></button>
+<button type="button" class="btn-primary w-full" style="justify-content:center" :disabled="busy" @click="save()" x-text="busy?'সেভ হচ্ছে…':'কনফার্ম করে সাবমিট করুন'"></button>
 </div></div></div>
 </div>
 <script>
 function ddIsReady(x){return !!(x.verifiedAt&&x.callConfirm&&x.callConfirm.result==='নিবে'&&x.status==='পেন্ডিং')}
 function ddReady(a){return (a||[]).filter(ddIsReady)}
+function ddIsBooked(x){return !!(x.verifiedAt&&x.status==='প্রসেসিং')}
+function ddBooked(a){return (a||[]).filter(ddIsBooked)}
 function ddLabel(o){const r=o&&o.callConfirm&&o.callConfirm.result;return r?(r==='কল ধরেনি'?'কল ধরেনি, আবার কল করুন':'কল হয়েছে: কাস্টমার '+r):'কল করুন'}
-function ddCall(){return{v:null,step:'ask',o:null,list:false,
+function ddCall(){return{v:null,step:'ask',o:null,list:'',
 ask(o){if(!(o.callConfirm&&o.callConfirm.result==='নিবে')){this.showToast('আগে কল করে "কাস্টমার প্রোডাক্ট নিবে" সাবমিট করুন','error');return this.open(o)}this.step='ask';this.v=o},
 async verify(){if(this.step!=='ask')return;this.step='run';const key=this.v.fbKey,at=Date.now();
 try{await Promise.all([window.$db.updateOrder(key,{verifiedAt:at}),new Promise(r=>setTimeout(r,2200))]);const t=this.fbOrders.find(x=>x.fbKey===key);if(t)t.verifiedAt=at;this.step='done'}
@@ -1040,7 +1047,7 @@ open(o){const c=o.callConfirm||{};this.o=o;this.result=c.result||'';this.verifie
 async copy(){try{await navigator.clipboard.writeText(String(this.o.phone||''));this.showToast('নম্বর কপি হয়েছে','success')}catch(e){this.showToast('কপি হয়নি, নম্বরটি চেপে ধরে কপি করুন','error')}},
 async save(){if(!this.result)return this.showToast('কাস্টমার নিবে কি না বেছে নিন','error');this.busy=true;
 const key=this.o.fbKey,c={result:this.result,verified:this.verified,note:this.note.trim().slice(0,500),at:Date.now()};
-try{await window.$db.updateOrder(key,{callConfirm:c});const t=this.fbOrders.find(x=>x.fbKey===key);if(t)t.callConfirm=c;this.showToast('সাবমিট হয়েছে ✅','success');this.o=null}
+try{await window.$db.updateOrder(key,{callConfirm:c,verifiedAt:null});const t=this.fbOrders.find(x=>x.fbKey===key);if(t){t.callConfirm=c;t.verifiedAt=null}this.showToast('সাবমিট হয়েছে ✅','success');this.o=null}
 catch(e){this.showToast('সেভ হয়নি, ইন্টারনেট দেখে আবার চেষ্টা করুন','error')}finally{this.busy=false}}}}
 </script>
 
@@ -2882,7 +2889,7 @@ catch(e){this.showToast('সেভ হয়নি, ইন্টারনেট 
               <template x-if="o.status==='পাঠানো হচ্ছে'"><button type="button" class="oc2-b ok" @click="updateOrderStatus(o.fbKey,'ডেলিভার্ড')"><i class="fa-solid fa-circle-check"></i> ডেলিভার্ড</button></template>
               <template x-if="o.status==='পেন্ডিং'||o.status==='প্রসেসিং'"><button type="button" class="oc2-b no" @click="askReject(o)"><i class="fa-solid fa-xmark"></i> রিজেক্ট</button></template>
               <template x-if="o.status==='পাঠানো হচ্ছে'"><button type="button" class="oc2-b no" @click="if(confirm('অর্ডার #'+o.id+' রিটার্ন হিসেবে চিহ্নিত করবেন?'))updateOrderStatus(o.fbKey,'রিটার্ন')"><i class="fa-solid fa-rotate-left"></i> রিটার্ন</button></template>
-              <div class="ddc-row" x-show="o.status==='পেন্ডিং'"><button type="button" class="ddc-btn" @click="$dispatch('dd-call',o)"><i class="fa-solid fa-phone"></i> <span x-text="o.callConfirm?'কল হয়েছে':'কল'"></span></button><button type="button" class="ddc-btn ddv" @click="$dispatch('dd-verify',o)"><i class="fa-solid fa-shield-halved"></i> ভেরিফাই</button></div>
+              <div class="ddc-row" x-show="o.status==='পেন্ডিং'"><button type="button" class="ddc-btn" @click="$dispatch('dd-call',o)"><i class="fa-solid fa-phone"></i> <span x-text="o.callConfirm?'কল হয়েছে':'কল'"></span></button><button type="button" class="ddc-btn ddv" x-show="o.callConfirm&&o.callConfirm.result==='নিবে'&&!o.verifiedAt" @click="$dispatch('dd-verify',o)"><i class="fa-solid fa-shield-halved"></i> ভেরিফাই</button><span class="ddc-ok" x-show="ddIsReady(o)">✅ ভেরিফাইড</span></div>
 <p class="text-xs" style="color:var(--fg2)" x-show="o.status==='পেন্ডিং'&&o.callConfirm" x-text="ddLabel(o)+(o.callConfirm&&o.callConfirm.note?' · '+o.callConfirm.note:'')"></p>
 <button type="button" class="oc2-b vw" @click="viewOrder=o;orderDetailOpen=true"><i class="fa-solid fa-eye"></i> বিস্তারিত</button>
             </div>
@@ -2893,7 +2900,9 @@ catch(e){this.showToast('সেভ হয়নি, ইন্টারনেট 
           </div>
         </template>
       </div></template>
-      <button type="button" class="ddc-open" @click="$dispatch('dd-ready')"><span>✅ ভেরিফাইড অর্ডার (বুকিং)</span><b x-text="ddReady(fbOrders).length"></b></button>
+      <div class="ddc-stages" x-show="activeTab==='orders'">
+<button type="button" style="background:#B45309" @click="$dispatch('dd-ready','pending')"><span>⏳ পেন্ডিং (বুকিং বাকি)</span><b x-text="ddReady(fbOrders).length"></b></button>
+<button type="button" style="background:#15803D" @click="$dispatch('dd-ready','booked')"><span>📦 বুকিং</span><b x-text="ddBooked(fbOrders).length"></b></button></div>
 <div x-show="filteredOrders.length===0" class="text-center py-12" style="color:var(--fg3)">
         <i class="fa-solid fa-receipt text-4xl mb-3 opacity-30"></i><p class="text-sm">কোনো অর্ডার নেই</p>
       </div>
@@ -3300,7 +3309,7 @@ catch(e){this.showToast('সেভ হয়নি, ইন্টারনেট 
     <div x-show="filteredOrders.length===0" class="text-center py-12 text-sm" style="color:var(--fg3)"><i class="fa-solid fa-inbox text-4xl mb-3 opacity-30"></i><p>এখানে কোনো অর্ডার নেই</p></div>
     <template x-for="o in filteredOrders" :key="'ol'+o.fbKey">
 <div class="dd-card p-4 space-y-2">
-<div class="ddc-row" x-show="o.status==='পেন্ডিং'"><button type="button" class="ddc-btn" @click="$dispatch('dd-call',o)"><i class="fa-solid fa-phone"></i> <span x-text="o.callConfirm?'কল হয়েছে':'কল'"></span></button><button type="button" class="ddc-btn ddv" @click="$dispatch('dd-verify',o)"><i class="fa-solid fa-shield-halved"></i> ভেরিফাই</button></div>
+<div class="ddc-row" x-show="o.status==='পেন্ডিং'"><button type="button" class="ddc-btn" @click="$dispatch('dd-call',o)"><i class="fa-solid fa-phone"></i> <span x-text="o.callConfirm?'কল হয়েছে':'কল'"></span></button><button type="button" class="ddc-btn ddv" x-show="o.callConfirm&&o.callConfirm.result==='নিবে'&&!o.verifiedAt" @click="$dispatch('dd-verify',o)"><i class="fa-solid fa-shield-halved"></i> ভেরিফাই</button><span class="ddc-ok" x-show="ddIsReady(o)">✅ ভেরিফাইড</span></div>
 <p class="text-xs" style="color:var(--fg2)" x-show="o.status==='পেন্ডিং'&&o.callConfirm" x-text="ddLabel(o)+(o.callConfirm&&o.callConfirm.note?' · '+o.callConfirm.note:'')"></p>
 <div class="flex items-center gap-2 flex-wrap">
           <p class="font-bold text-sm" style="color:var(--fg)" x-text="'#'+o.id"></p>
@@ -3318,7 +3327,7 @@ catch(e){this.showToast('সেভ হয়নি, ইন্টারনেট 
           <p class="text-xs" style="color:var(--fg2)"><i class="fa-solid fa-store mr-1"></i><b x-text="getResellerName(o.resellerPhone)"></b> · <span class="font-mono" x-text="o.resellerPhone"></span></p>
         </template>
         <div class="flex flex-wrap gap-2 pt-1">
-          <button type="button" class="btn-primary" :disabled="op.busy===o.fbKey" x-show="ordGroup(o)==='active'&&o.status==='পেন্ডিং'" @click="opMove(o,'প্রসেসিং')"><i class="fa-solid fa-gears mr-1"></i> প্রসেসিংয়ে পাঠান</button>
+          <button type="button" class="btn-primary" :disabled="op.busy===o.fbKey" x-show="false" @click="opMove(o,'প্রসেসিং')"><i class="fa-solid fa-gears mr-1"></i> প্রসেসিংয়ে পাঠান</button>
           <button type="button" class="btn-primary" :disabled="op.busy===o.fbKey" x-show="ordGroup(o)==='active'&&o.status==='প্রসেসিং'" @click="opMove(o,'পাঠানো হচ্ছে')"><i class="fa-solid fa-truck-fast mr-1"></i> পাঠানো হয়েছে</button>
           <button type="button" class="btn-primary" :disabled="op.busy===o.fbKey" x-show="ordGroup(o)==='active'&&o.status==='পাঠানো হচ্ছে'" @click="opMove(o,'ডেলিভার্ড')"><i class="fa-solid fa-circle-check mr-1"></i> ডেলিভার্ড</button>
           <button type="button" class="btn-ghost" style="color:#DC2626" :disabled="op.busy===o.fbKey" x-show="ordGroup(o)==='active'" @click="opCancel(o)"><i class="fa-solid fa-ban mr-1"></i> বাতিল</button>
@@ -3365,7 +3374,7 @@ catch(e){this.showToast('সেভ হয়নি, ইন্টারনেট 
           <button type="button" class="btn-primary" :disabled="op.busy===o.fbKey" x-show="o.status==='পাঠানো হচ্ছে'" @click="opMove(o,'ডেলিভার্ড')"><i class="fa-solid fa-circle-check mr-1"></i> ডেলিভার্ড</button>
           <button type="button" class="btn-ghost" :disabled="op.busy===o.fbKey" x-show="o.status==='পাঠানো হচ্ছে'" @click="opMove(o,'রিটার্ন')"><i class="fa-solid fa-rotate-left mr-1"></i> রিটার্ন</button>
           <button type="button" class="btn-ghost" style="color:#DC2626" :disabled="op.busy===o.fbKey" @click="opCancel(o)"><i class="fa-solid fa-ban mr-1"></i> বাতিল</button>
-          <div class="ddc-row" x-show="o.status==='পেন্ডিং'"><button type="button" class="ddc-btn" @click="$dispatch('dd-call',o)"><i class="fa-solid fa-phone"></i> <span x-text="o.callConfirm?'কল হয়েছে':'কল'"></span></button><button type="button" class="ddc-btn ddv" @click="$dispatch('dd-verify',o)"><i class="fa-solid fa-shield-halved"></i> ভেরিফাই</button></div>
+          <div class="ddc-row" x-show="o.status==='পেন্ডিং'"><button type="button" class="ddc-btn" @click="$dispatch('dd-call',o)"><i class="fa-solid fa-phone"></i> <span x-text="o.callConfirm?'কল হয়েছে':'কল'"></span></button><button type="button" class="ddc-btn ddv" x-show="o.callConfirm&&o.callConfirm.result==='নিবে'&&!o.verifiedAt" @click="$dispatch('dd-verify',o)"><i class="fa-solid fa-shield-halved"></i> ভেরিফাই</button><span class="ddc-ok" x-show="ddIsReady(o)">✅ ভেরিফাইড</span></div>
 <p class="text-xs" style="color:var(--fg2)" x-show="o.status==='পেন্ডিং'&&o.callConfirm" x-text="ddLabel(o)+(o.callConfirm&&o.callConfirm.note?' · '+o.callConfirm.note:'')"></p>
 <button type="button" class="btn-ghost" @click="viewOrder=o;orderDetailOpen=true"><i class="fa-solid fa-eye mr-1"></i> বিস্তারিত</button>
         </div>
@@ -4942,7 +4951,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
       .filter(o=>!this.staff||!!o.resellerPhone)
       .filter(o=>this.ordKindOk(o))
       .filter(o=>this.ordGroup(o)===want&&(want!=='active'||this.oFilt==='সব'||o.status===this.oFilt))
-      .filter(o=>want!=='active'||this.orderSearch||!ddIsReady(o))
+      .filter(o=>want!=='active'||this.orderSearch||!(ddIsReady(o)||(this.oFilt==='সব'&&ddIsBooked(o))))
       .filter(o=>!this.orderSearch||o.customerName?.includes(this.orderSearch)||o.phone?.includes(this.orderSearch)||String(o.id).includes(this.orderSearch))
       .filter(o=>!this.orderSuspectOnly||!!this.orderSuspect(o));
   },
