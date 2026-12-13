@@ -1018,6 +1018,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
 <div class="flex flex-wrap gap-2">
 <button type="button" class="btn-primary" :disabled="op.busy===r.fbKey" x-show="r.status==='পেন্ডিং'" @click="opMove(r,'প্রসেসিং')">বুকিং কনফার্ম করুন</button>
 <button type="button" class="btn-primary" :disabled="op.busy===r.fbKey" x-show="r.status==='প্রসেসিং'" @click="opMove(r,'পাঠানো হচ্ছে')">পাঠানো হয়েছে</button>
+<button type="button" class="btn-primary" :disabled="op.busy===r.fbKey" x-show="r.status==='পাঠানো হচ্ছে'" @click="opMove(r,'ডেলিভার্ড')">ডেলিভার্ড</button>
 <button type="button" class="btn-ghost" @click="viewOrder=r;orderDetailOpen=true">বিস্তারিত</button></div>
 </div></template>
 </div></div>
@@ -1034,7 +1035,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
 <script>
 function ddIsReady(x){return !!(x.verifiedAt&&x.callConfirm&&x.callConfirm.result==='নিবে'&&x.status==='পেন্ডিং')}
 function ddReady(a){return (a||[]).filter(ddIsReady)}
-function ddIsBooked(x){return !!(x.verifiedAt&&x.status==='প্রসেসিং')}
+function ddIsBooked(x){return !!(x.verifiedAt&&(x.status==='প্রসেসিং'||x.status==='পাঠানো হচ্ছে'))}
 function ddBooked(a){return (a||[]).filter(ddIsBooked)}
 function ddLabel(o){const r=o&&o.callConfirm&&o.callConfirm.result;return r?(r==='কল ধরেনি'?'কল ধরেনি, আবার কল করুন':'কল হয়েছে: কাস্টমার '+r):'কল করুন'}
 function ddCall(){return{v:null,step:'ask',o:null,list:'',
