@@ -1006,6 +1006,24 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
 .wf-sec h4{font-size:12px;font-weight:800;color:var(--fg);margin:0}
 .wf-edbtn{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;padding:8px 14px;border-radius:99px;border:1.5px solid var(--accent);color:var(--accent);background:var(--accentL,transparent);cursor:pointer}
 .wf-edbtn.on{background:var(--accent);color:#fff}
+.wf-steps{display:flex;align-items:center;justify-content:space-between;gap:4px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:8px 8px}
+.wf-steps>div{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;min-width:0;opacity:.55}
+.wf-steps>div b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:var(--bg2);color:var(--fg2);border:1.5px solid var(--border)}
+.wf-steps>div span{font-size:10.5px;font-weight:800;color:var(--fg);white-space:nowrap}
+.wf-steps>div.cur,.wf-steps>div.nx{opacity:1}
+.wf-steps>div.cur b{background:var(--accent);border-color:var(--accent);color:#fff}
+.wf-steps>div.nx b{border-color:#16A34A;color:#16A34A;background:#ECFDF5}
+.wf-steps>i{font-size:9px;color:var(--fg3)}
+.wf-hint{font-size:11.5px;font-weight:700;color:var(--fg2);text-align:center;margin:-2px 0 0}
+.wf-edwide{width:100%;justify-content:center;padding:11px 14px}
+.wf-kv{display:grid;grid-template-columns:78px 1fr;gap:8px 10px;margin:0;font-size:13px}
+.wf-kv dt{font-size:11.5px;font-weight:700;color:var(--fg3)}.wf-kv dd{margin:0;font-weight:700;color:var(--fg);overflow-wrap:anywhere;line-height:1.5}
+.wf-pi{border:1px solid var(--border);border-radius:14px;padding:10px;background:var(--bg2)}
+.wf-pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.wf-pills span{font-size:11px;font-weight:700;color:var(--fg);background:var(--card);border:1px solid var(--border);border-radius:99px;padding:2px 9px}
+.wf-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--fg2);font-weight:600}
+.wf-row b{color:var(--fg);font-weight:800}
+.wf-row.tot{border-top:1px dashed var(--border);padding-top:8px;font-size:15px;color:var(--fg);font-weight:800}.wf-row.tot b{color:var(--accent);font-size:17px}
 .wf-lock .dd-input:disabled{opacity:1;background:transparent;border-style:dashed;color:var(--fg);-webkit-text-fill-color:var(--fg);cursor:default}
 .wf-chg{font-size:11.5px;font-weight:700;color:#92400E;background:#FEF3C7;border:1px solid #FCD34D;border-radius:12px;padding:8px 10px;line-height:1.6}
 .wf-vft{position:sticky;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--border);padding:12px 16px calc(52px + env(safe-area-inset-bottom,0px))}
@@ -1053,32 +1071,66 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
           <p class="wf-addr"><i class="fa-solid fa-location-dot"></i><span x-text="[(_wfOrder()||{}).customerName,(_wfOrder()||{}).phone,[(_wfOrder()||{}).address,(_wfOrder()||{}).district,(_wfOrder()||{}).division].filter(Boolean).join(', ')].filter(Boolean).join(' · ')"></span></p>
         </div>
         <div class="wf-vbody" style="flex:1">
+          <div class="wf-steps">
+            <div class="cur"><b>১</b><span>নতুন অর্ডার</span></div><i class="fa-solid fa-chevron-right"></i>
+            <div class="nx"><b>২</b><span>পেন্ডিং</span></div><i class="fa-solid fa-chevron-right"></i>
+            <div><b>৩</b><span>প্রসেসিং</span></div><i class="fa-solid fa-chevron-right"></i>
+            <div><b>৪</b><span>ডেলিভারি</span></div>
+          </div>
+          <p class="wf-hint" x-text="(_wfOrder()||{}).verifiedAt?'এই অর্ডার আগেই ভেরিফাই হয়েছে — সেভ করলে এটা পেন্ডিং সেকশনেই থাকবে।':'ভেরিফাই করলে অর্ডারটি নতুন অর্ডার থেকে সরে পেন্ডিং সেকশনে চলে যাবে।'"></p>
+
           <div class="wf-sec">
             <h4>📞 কলের অবস্থা</h4>
             <p class="wf-log" x-show="!lastCall(_wfOrder()||{})">⚠️ এই অর্ডারে এখনো কোনো কল নোট নেই।</p>
             <div class="wf-hist" x-show="lastCall(_wfOrder()||{})"><template x-for="(c,i) in [..._wfList((_wfOrder()||{}).callLog)].reverse().slice(0,4)" :key="'vc'+i"><p x-text="'📞 '+c.result+(c.note?' — '+c.note:'')+' · '+_wfTime(c.t)"></p></template></div>
           </div>
-          <div class="flex items-center justify-between gap-2">
-            <button type="button" class="wf-edbtn" :class="wf.edit?'on':''" @click="wf.edit=!wf.edit"><i class="fa-solid" :class="wf.edit?'fa-lock-open':'fa-pen'"></i> <span x-text="wf.edit?'এডিট চালু আছে':'এডিট করুন'"></span></button>
-            <p class="text-[11px] font-semibold" style="color:var(--fg3)" x-show="!wf.edit">সাইজ/তথ্য বদলাতে "এডিট করুন" চাপুন</p>
-          </div>
-          <div class="wf-sec" :class="wf.edit?'':'wf-lock'">
+
+          <button type="button" class="wf-edbtn wf-edwide" :class="wf.edit?'on':''" @click="wf.edit=!wf.edit"><i class="fa-solid" :class="wf.edit?'fa-check':'fa-pen'"></i> <span x-text="wf.edit?'এডিট শেষ — তথ্য দেখুন':'কাস্টমার বললে এখানে এডিট করুন (সাইজ, ঠিকানা…)'"></span></button>
+
+          <div class="wf-sec">
             <h4>👤 কাস্টমারের তথ্য</h4>
-            <div class="wf-2"><label>গ্রাহকের নাম<input class="dd-input" x-model="wf.f.customerName" :disabled="!wf.edit"/></label><label>মোবাইল<input class="dd-input" x-model="wf.f.phone" inputmode="tel" :disabled="!wf.edit"/></label></div>
-            <div class="wf-2"><label>জেলা<input class="dd-input" x-model="wf.f.district" :disabled="!wf.edit"/></label><label>বিভাগ<input class="dd-input" x-model="wf.f.division" :disabled="!wf.edit"/></label></div>
-            <label>ঠিকানা<textarea class="dd-input" rows="3" x-model="wf.f.address" :disabled="!wf.edit"></textarea></label>
-          </div>
-          <template x-for="(it,i) in wf.f.items" :key="it._i">
-            <div class="wf-sec" :class="wf.edit?'':'wf-lock'">
-              <div class="flex items-center gap-2"><img :src="it.img" alt="" style="width:48px;height:48px;border-radius:10px;object-fit:cover"/><p class="flex-1 text-xs font-bold" style="color:var(--fg)" x-text="it.name"></p><button type="button" class="btn-ghost text-xs" style="color:#DC2626" x-show="wf.edit&&wf.f.items.length>1" @click="wf.f.items.splice(i,1)">বাদ দিন</button></div>
-              <div class="wf-2"><label>সাইজ<input class="dd-input" x-model="it.size" :disabled="!wf.edit"/></label><label>কালার<input class="dd-input" x-model="it.color" :disabled="!wf.edit"/></label></div>
-              <div class="wf-2"><label>পরিমাণ<input class="dd-input" type="number" min="1" x-model.number="it.qty" :disabled="!wf.edit"/></label><label>প্রতি পিস বিক্রয়মূল্য<input class="dd-input" type="number" min="0" x-model.number="it.price" :disabled="!wf.edit"/></label></div>
+            <dl class="wf-kv" x-show="!wf.edit">
+              <dt>নাম</dt><dd x-text="wf.f.customerName||'—'"></dd>
+              <dt>মোবাইল</dt><dd x-text="wf.f.phone||'—'"></dd>
+              <dt>জেলা</dt><dd x-text="(wf.f.district||'—')+' · '+(wf.f.division||'—')"></dd>
+              <dt>ঠিকানা</dt><dd style="white-space:pre-line" x-text="wf.f.address||'—'"></dd>
+            </dl>
+            <div x-show="wf.edit" class="space-y-2">
+              <div class="wf-2"><label>গ্রাহকের নাম<input class="dd-input" x-model="wf.f.customerName"/></label><label>মোবাইল<input class="dd-input" x-model="wf.f.phone" inputmode="tel"/></label></div>
+              <div class="wf-2"><label>জেলা<input class="dd-input" x-model="wf.f.district"/></label><label>বিভাগ<input class="dd-input" x-model="wf.f.division"/></label></div>
+              <label>ঠিকানা<textarea class="dd-input" rows="3" x-model="wf.f.address"></textarea></label>
             </div>
-          </template>
-          <div class="wf-sec" :class="wf.edit?'':'wf-lock'">
-            <label>ডেলিভারি চার্জ<input class="dd-input" type="number" min="0" x-model.number="wf.f.shipping" :disabled="!wf.edit||ordChargePending(_wfOrder()||{})"/></label>
-            <p class="font-bold text-sm" style="color:var(--accent)" x-text="'সর্বমোট ৳'+wfTotal().toLocaleString()"></p>
           </div>
+
+          <div class="wf-sec">
+            <h4>📦 পণ্য</h4>
+            <template x-for="(it,i) in wf.f.items" :key="it._i">
+              <div class="wf-pi">
+                <div class="flex items-center gap-3">
+                  <img :src="it.img" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;flex-shrink:0;background:var(--bg2)"/>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-sm font-bold" style="color:var(--fg)" x-text="it.name"></p>
+                    <div class="wf-pills" x-show="!wf.edit"><span x-text="'সাইজ: '+(it.size||'—')"></span><span x-text="'কালার: '+(it.color||'—')"></span><span x-text="'পরিমাণ: '+(it.qty||0)"></span><span x-text="'৳'+(Number(it.price)||0)+' / পিস'"></span></div>
+                  </div>
+                  <button type="button" class="btn-ghost text-xs" style="color:#DC2626" x-show="wf.edit&&wf.f.items.length>1" @click="wf.f.items.splice(i,1)">বাদ দিন</button>
+                </div>
+                <div x-show="wf.edit" class="space-y-2 mt-2">
+                  <div class="wf-2"><label>সাইজ<input class="dd-input" x-model="it.size"/></label><label>কালার<input class="dd-input" x-model="it.color"/></label></div>
+                  <div class="wf-2"><label>পরিমাণ<input class="dd-input" type="number" min="1" x-model.number="it.qty"/></label><label>প্রতি পিস বিক্রয়মূল্য<input class="dd-input" type="number" min="0" x-model.number="it.price"/></label></div>
+                </div>
+              </div>
+            </template>
+          </div>
+
+          <div class="wf-sec">
+            <h4>💰 হিসাব</h4>
+            <div class="wf-row"><span>পণ্যের মূল্য</span><b x-text="'৳'+wf.f.items.reduce((s,x)=>s+(Number(x.price)||0)*(Number(x.qty)||0),0).toLocaleString()"></b></div>
+            <div class="wf-row"><span>ডেলিভারি চার্জ</span>
+              <b x-show="!wf.edit||ordChargePending(_wfOrder()||{})" x-text="ordChargePending(_wfOrder()||{})?'এখনো নির্ধারণ হয়নি':'৳'+(Number(wf.f.shipping)||0)"></b>
+              <input x-show="wf.edit&&!ordChargePending(_wfOrder()||{})" class="dd-input" style="width:110px;text-align:right" type="number" min="0" x-model.number="wf.f.shipping"/></div>
+            <div class="wf-row tot"><span>সর্বমোট</span><b x-text="'৳'+wfTotal().toLocaleString()"></b></div>
+          </div>
+
           <div class="wf-sec">
             <h4>📝 রিসেলারের জন্য নোট</h4>
             <div class="wf-chg" x-show="verChanges().length>0"><b>কাস্টমারের অনুরোধে পরিবর্তন — রিসেলার দেখবে:</b><template x-for="(c,i) in verChanges()" :key="'vg'+i"><div x-text="'• '+c"></div></template></div>
