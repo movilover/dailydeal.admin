@@ -976,89 +976,76 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
   </div>
 </div>
 
-
-<!-- CALL CONFIRM -->
-<style>
-.ddp.modal-overlay{display:block;padding:0;overflow-y:auto;overscroll-behavior:contain;background:var(--bg,#f3efea);backdrop-filter:none}
-.ddp>.modal-body{max-width:760px!important;width:100%;min-height:100%;max-height:none!important;overflow:visible!important;margin:0 auto;border:0;border-radius:0;box-shadow:none;animation:none;background:var(--bg,#f3efea);padding:0 14px 90px!important}
-.ddp-head{position:sticky;top:0;z-index:5;background:var(--bg,#f3efea);padding:14px 0;border-bottom:1px solid rgba(128,128,128,.25)}
-.ddc-row{display:flex;justify-content:space-between;gap:8px}
-.ddc-row .ddv{border-color:#1D4ED8;color:#1D4ED8;background:rgba(29,78,216,.08)}
-.ddv-ring{width:120px;height:120px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;font-size:40px;color:#1D4ED8;position:relative}
-.ddv-ring::before{content:"";position:absolute;inset:0;border-radius:50%;border:6px solid rgba(29,78,216,.18);border-top-color:#1D4ED8}
-.ddv-ring.run::before{animation:ddspin .9s linear infinite}
-.ddv-ring.done{color:#15803D}.ddv-ring.done::before{border-color:#15803D}
-@keyframes ddspin{to{transform:rotate(360deg)}}
-.ddc-btn{display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:36px;padding:0 16px;border-radius:999px;border:1.5px solid #15803D;color:#15803D;background:rgba(22,163,74,.08);font-weight:700;font-size:13px}
-.ddc-open{display:flex;width:100%;justify-content:space-between;padding:14px 16px;margin-bottom:12px;border-radius:14px;background:#15803D;color:#fff;font-weight:700}
-.ddc-stages{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.ddc-stages button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 14px;border-radius:14px;color:#fff;font-weight:700;font-size:13px;text-align:left}
-.ddc-stages b{font-size:24px}
-.ddc-ok{align-self:center;color:#15803D;font-weight:700;font-size:13px}
-.ddc-field{display:block;width:100%;padding:12px;margin:8px 0;border-radius:12px;border:1px solid rgba(128,128,128,.4);background:transparent;color:var(--fg)}
-</style>
-<div x-data="ddCall()" @dd-call.window="open($event.detail)" @dd-ready.window="list=$event.detail" @dd-verify.window="ask($event.detail)">
-<div x-show="v" x-cloak class="modal-overlay" style="z-index:330"><div class="modal-body p-6 w-full max-w-sm text-center" style="color:var(--fg)" role="dialog" aria-modal="true">
-<div class="ddv-ring" :class="step"><i class="fa-solid" :class="step==='done'?'fa-check':'fa-shield-halved'"></i></div>
-<p class="font-display text-xl" x-text="step==='ask'?'অর্ডার ভেরিফাই করবেন?':(step==='run'?'ভেরিফাই হচ্ছে…':'ভেরিফাই কমপ্লিট')"></p>
-<p class="text-sm my-3" style="color:var(--fg2)" x-text="v?'#'+v.id+' · '+(v.customerName||'')+' · '+(v.phone||''):''"></p>
-<div class="dd-card p-3 mb-3 text-left text-sm" x-show="step==='ask'"><p class="font-bold">📞 কাস্টমারের সাথে কথা হয়েছে</p><p x-text="v&&v.callConfirm?'ফলাফল: কাস্টমার প্রোডাক্ট '+v.callConfirm.result:''"></p><p x-text="v&&v.callConfirm?'নোট: '+(v.callConfirm.note||'নেই'):''"></p></div>
-<div class="flex gap-2 justify-center" x-show="step==='ask'"><button type="button" class="btn-ghost" @click="v=null">বাতিল</button><button type="button" class="btn-primary" @click="verify()">ভেরিফাই করুন</button></div>
-<button type="button" class="btn-primary" x-show="step==='done'" @click="v=null">ঠিক আছে</button>
-</div></div>
-<div x-show="list" x-cloak class="modal-overlay ddp" style="z-index:290"><div class="modal-body">
-<div class="ddp-head flex items-center justify-between mb-4"><p class="font-display text-xl" style="color:var(--fg)" x-text="list==='booked'?'বুকিং অর্ডার':'পেন্ডিং (বুকিং বাকি)'"></p><button type="button" class="btn-ghost" @click="list=''">ফিরে যান</button></div>
-<p x-show="!(list==='booked'?ddBooked(fbOrders):ddReady(fbOrders)).length" style="color:var(--fg2)" x-text="list==='booked'?'এখনো কোনো অর্ডার বুকিং হয়নি।':'বুকিং বাকি কোনো অর্ডার নেই। কল করে ভেরিফাই করলে অর্ডার এখানে আসবে।'"></p>
-<template x-for="r in (list==='booked'?ddBooked(fbOrders):ddReady(fbOrders))" :key="r.fbKey"><div class="dd-card p-4 mb-3 space-y-2" style="color:var(--fg)">
-<p class="font-bold" x-text="'#'+r.id+' · ৳'+(Number(r.total)||0)+' · '+r.status"></p>
-<p class="text-sm" x-text="(r.customerName||'')+' · '+(r.phone||'')+' · '+(r.address||'')+' '+(r.district||'')"></p>
-<template x-for="it in ordItems(r)"><p class="text-sm" x-text="'• '+(it.name||'পণ্য')+' × '+(it.qty||it.quantity||1)"></p></template>
-<p class="text-xs" style="color:#15803D">✅ ভেরিফাইড · কাস্টমার প্রোডাক্ট নিবে</p>
-<p class="text-sm" x-show="r.callConfirm&&r.callConfirm.note" x-text="'📝 '+(r.callConfirm?r.callConfirm.note:'')"></p>
-<div class="flex flex-wrap gap-2">
-<button type="button" class="btn-primary" :disabled="op.busy===r.fbKey" x-show="r.status==='পেন্ডিং'" @click="opMove(r,'প্রসেসিং')">বুকিং কনফার্ম করুন</button>
-<button type="button" class="btn-primary" :disabled="op.busy===r.fbKey" x-show="r.status==='প্রসেসিং'" @click="opMove(r,'পাঠানো হচ্ছে')">পাঠানো হয়েছে</button>
-<button type="button" class="btn-primary" :disabled="op.busy===r.fbKey" x-show="r.status==='পাঠানো হচ্ছে'" @click="opMove(r,'ডেলিভার্ড')">ডেলিভার্ড</button>
-<button type="button" class="btn-ghost" @click="viewOrder=r;orderDetailOpen=true">বিস্তারিত</button></div>
-</div></template>
-</div></div>
-<div x-show="o" x-cloak class="modal-overlay ddp" style="z-index:320"><div class="modal-body" style="color:var(--fg)">
-<div class="ddp-head flex items-center justify-between mb-4"><p class="font-display text-xl" x-text="'কল কনফার্ম #'+(o?o.id:'')"></p><button type="button" class="btn-ghost" @click="o=null">ফিরে যান</button></div>
-<div class="dd-card p-4 mb-3"><p x-text="o?(o.customerName||'কাস্টমার'):''"></p><p class="font-mono text-2xl font-bold my-2" style="user-select:all" x-text="o?o.phone:''"></p>
-<div class="flex gap-2"><a class="btn-primary" :href="'tel:'+(o?o.phone:'')"><i class="fa-solid fa-phone mr-1"></i> কল দিন</a><button type="button" class="btn-ghost" @click="copy()">নম্বর কপি</button></div></div>
-<div class="dd-card p-4">
-<template x-for="c in ['নিবে','নিবে না','কল ধরেনি']" :key="c"><label class="ddc-field"><input type="radio" name="ddres" :value="c" x-model="result"> <span x-text="c==='কল ধরেনি'?'কাস্টমার কল ধরেনি':'কাস্টমার প্রোডাক্ট '+c"></span></label></template>
-<textarea class="ddc-field" rows="4" x-model="note" placeholder="অতিরিক্ত কিছু থাকলে লিখুন"></textarea>
-<button type="button" class="btn-primary w-full" style="justify-content:center" :disabled="busy" @click="save()" x-text="busy?'সেভ হচ্ছে…':'কনফার্ম করে সাবমিট করুন'"></button>
-</div></div></div>
-</div>
-<script>
-function ddIsReady(x){return !!(x.verifiedAt&&x.callConfirm&&x.callConfirm.result==='নিবে'&&x.status==='পেন্ডিং')}
-function ddReady(a){return (a||[]).filter(ddIsReady)}
-function ddIsBooked(x){return !!(x.verifiedAt&&(x.status==='প্রসেসিং'||x.status==='পাঠানো হচ্ছে'))}
-function ddBooked(a){return (a||[]).filter(ddIsBooked)}
-function ddLabel(o){const r=o&&o.callConfirm&&o.callConfirm.result;return r?(r==='কল ধরেনি'?'কল ধরেনি, আবার কল করুন':'কল হয়েছে: কাস্টমার '+r):'কল করুন'}
-function ddCall(){return{v:null,step:'ask',o:null,list:'',
-ask(o){if(!(o.callConfirm&&o.callConfirm.result==='নিবে')){this.showToast('আগে কল করে "কাস্টমার প্রোডাক্ট নিবে" সাবমিট করুন','error');return this.open(o)}this.step='ask';this.v=o},
-async verify(){if(this.step!=='ask')return;this.step='run';const key=this.v.fbKey,at=Date.now();
-try{await Promise.all([window.$db.updateOrder(key,{verifiedAt:at}),new Promise(r=>setTimeout(r,2200))]);const t=this.fbOrders.find(x=>x.fbKey===key);if(t)t.verifiedAt=at;this.step='done'}
-catch(e){this.v=null;this.showToast('ভেরিফাই সেভ হয়নি, আবার চেষ্টা করুন','error')}},
-result:'',verified:false,note:'',busy:false,
-open(o){const c=o.callConfirm||{};this.o=o;this.result=c.result||'';this.verified=!!c.verified;this.note=c.note||''},
-async copy(){try{await navigator.clipboard.writeText(String(this.o.phone||''));this.showToast('নম্বর কপি হয়েছে','success')}catch(e){this.showToast('কপি হয়নি, নম্বরটি চেপে ধরে কপি করুন','error')}},
-async save(){if(!this.result)return this.showToast('কাস্টমার নিবে কি না বেছে নিন','error');this.busy=true;
-const key=this.o.fbKey,c={result:this.result,verified:this.verified,note:this.note.trim().slice(0,500),at:Date.now()};
-try{await window.$db.updateOrder(key,{callConfirm:c,verifiedAt:null});const t=this.fbOrders.find(x=>x.fbKey===key);if(t){t.callConfirm=c;t.verifiedAt=null}this.showToast('সাবমিট হয়েছে ✅','success');this.o=null}
-catch(e){this.showToast('সেভ হয়নি, ইন্টারনেট দেখে আবার চেষ্টা করুন','error')}finally{this.busy=false}}}}
-</script>
-
 <!-- ORDER DETAIL MODAL -->
-<div x-show="orderDetailOpen" x-cloak class="modal-overlay ddp" style="z-index:300" x-effect="if(orderDetailOpen&&viewOrder){const f=fbOrders.find(x=>x.fbKey===viewOrder.fbKey);if(f&&f!==viewOrder)viewOrder=f}">
+<style>
+.wf-top{display:flex;justify-content:space-between;gap:8px}
+.wf-call,.wf-ver{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:99px;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer}
+.wf-call{color:#15803D;background:#EDF9F1;border:1.5px solid #15803D}.wf-ver{color:#1D4ED8;background:#EEF4FF;border:1.5px solid #1D4ED8}
+.wf-log{font-size:11.5px;font-weight:600;color:var(--fg2);background:var(--bg2);border-radius:10px;padding:6px 10px;overflow-wrap:anywhere}
+.wf-ok{font-size:11.5px;font-weight:800;color:#15803D}
+.wf-ov{position:fixed;inset:0;z-index:320;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.wf-box{width:100%;max-width:480px;max-height:92vh;max-height:92dvh;overflow-y:auto;background:var(--card);border-radius:20px 20px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px}
+.wf-box label{display:block;font-size:11px;font-weight:700;color:var(--fg3)}.wf-box .dd-input{width:100%;margin-top:3px}
+.wf-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wf-chips{display:flex;flex-wrap:wrap;gap:6px}.wf-chips button{font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:99px;border:1px solid var(--border);background:var(--bg2);color:var(--fg);cursor:pointer}
+.wf-chips button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.wf-it{border:1px solid var(--border);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+</style>
+<template x-if="wf.m">
+<div class="wf-ov" @click.self="wf.m=''">
+  <div class="wf-box">
+    <div class="flex items-center justify-between gap-2">
+      <p class="font-bold text-sm" style="color:var(--fg)" x-text="({call:'কলের নোট',ver:'অর্ডার এডিট ও ভেরিফাই',prep:'পণ্য প্রস্তুত',upd:'অর্ডারের আপডেট'}[wf.m])+' · #'+((_wfOrder()||{}).id||'')"></p>
+      <button type="button" class="btn-ghost text-xs" @click="wf.m=''">বন্ধ</button>
+    </div>
+    <template x-if="wf.m==='call'">
+      <div class="space-y-2">
+        <div class="wf-chips"><template x-for="r in ['কথা হয়েছে','কল ধরেননি','ফোন বন্ধ','পরে কল করতে বলেছেন']" :key="r"><button type="button" :class="wf.result===r?'on':''" @click="wf.result=r" x-text="r"></button></template></div>
+        <label>নোট (শুধু অ্যাডমিন দেখবে)<textarea class="dd-input" rows="2" x-model="wf.text" placeholder="যেমন: সাইজ XL চেয়েছেন"></textarea></label>
+        <label class="flex items-center gap-2"><input type="checkbox" x-model="wf.show"/> কলের ফলাফল ইউজার সাইটেও দেখান</label>
+        <button type="button" class="btn-primary w-full" style="justify-content:center" :disabled="wf.busy" @click="callSave()">নোট সেভ করুন</button>
+      </div>
+    </template>
+    <template x-if="wf.m==='ver'&&wf.f">
+      <div class="space-y-2">
+        <p class="wf-log" x-show="!lastCall(_wfOrder()||{})">⚠️ এই অর্ডারে এখনো কোনো কল নোট নেই।</p>
+        <p class="wf-log" x-show="lastCall(_wfOrder()||{})" x-text="lastCall(_wfOrder()||{})"></p>
+        <div class="wf-2"><label>গ্রাহকের নাম<input class="dd-input" x-model="wf.f.customerName"/></label><label>মোবাইল<input class="dd-input" x-model="wf.f.phone" inputmode="tel"/></label></div>
+        <div class="wf-2"><label>জেলা<input class="dd-input" x-model="wf.f.district"/></label><label>বিভাগ<input class="dd-input" x-model="wf.f.division"/></label></div>
+        <label>ঠিকানা<textarea class="dd-input" rows="2" x-model="wf.f.address"></textarea></label>
+        <template x-for="(it,i) in wf.f.items" :key="it._i">
+          <div class="wf-it">
+            <div class="flex items-center gap-2"><img :src="it.img" alt="" style="width:40px;height:40px;border-radius:8px;object-fit:cover"/><p class="flex-1 text-xs font-bold" style="color:var(--fg)" x-text="it.name"></p><button type="button" class="btn-ghost text-xs" style="color:#DC2626" x-show="wf.f.items.length>1" @click="wf.f.items.splice(i,1)">বাদ দিন</button></div>
+            <div class="wf-2"><label>সাইজ<input class="dd-input" x-model="it.size"/></label><label>কালার<input class="dd-input" x-model="it.color"/></label></div>
+            <div class="wf-2"><label>পরিমাণ<input class="dd-input" type="number" min="1" x-model.number="it.qty"/></label><label>প্রতি পিস বিক্রয়মূল্য<input class="dd-input" type="number" min="0" x-model.number="it.price"/></label></div>
+          </div>
+        </template>
+        <label>ডেলিভারি চার্জ<input class="dd-input" type="number" min="0" x-model.number="wf.f.shipping" :disabled="ordChargePending(_wfOrder()||{})"/></label>
+        <p class="font-bold text-sm" style="color:var(--accent)" x-text="'সর্বমোট ৳'+wfTotal().toLocaleString()"></p>
+        <button type="button" class="btn-primary w-full" style="justify-content:center" :disabled="wf.busy" @click="verSave()"><i class="fa-solid fa-shield-halved mr-1"></i> সেভ করে ভেরিফাই করুন</button>
+      </div>
+    </template>
+    <template x-if="wf.m==='prep'">
+      <div class="space-y-2">
+        <label>নোট (ইউজার সাইটে দেখা যাবে)<textarea class="dd-input" rows="3" x-model="wf.text"></textarea></label>
+        <button type="button" class="btn-primary w-full" style="justify-content:center" :disabled="wf.busy" @click="prepSave()">প্রসেসিংয়ে পাঠান</button>
+      </div>
+    </template>
+    <template x-if="wf.m==='upd'">
+      <div class="space-y-2">
+        <div class="wf-chips"><template x-for="c in ['সর্টিং হাবে পৌঁছেছে','আপনার এলাকার হাবে পৌঁছেছে','ডেলিভারির জন্য বের হয়েছে','কাস্টমার কল ধরছেন না — আবার চেষ্টা করা হবে।']" :key="c"><button type="button" :class="wf.text===c?'on':''" @click="wf.text=c" x-text="c"></button></template></div>
+        <label>আপডেট (ইউজার সাইটে দেখা যাবে)<textarea class="dd-input" rows="2" x-model="wf.text"></textarea></label>
+        <button type="button" class="btn-primary w-full" style="justify-content:center" :disabled="wf.busy" @click="updSave()">আপডেট পাঠান</button>
+      </div>
+    </template>
+  </div>
+</div>
+</template>
+<div x-show="orderDetailOpen" x-cloak class="modal-overlay" style="z-index:300">
   <div class="modal-body p-6 w-full max-w-md od-m" x-show="viewOrder">
-    <div class="ddp-head flex items-center justify-between mb-4">
-<div><p class="font-display text-xl" style="color:var(--fg)">অর্ডার বিবরণ</p><span class="text-xs font-bold px-2 py-0.5 rounded-full inline-block mt-1" :style="viewOrder?ordKindStyle(viewOrder):''" x-text="viewOrder?ordKindText(viewOrder):''"></span></div>
-      <button type="button" class="btn-primary" style="margin-left:auto;margin-right:8px" @click="$dispatch('dd-call',viewOrder)"><i class="fa-solid fa-phone mr-1"></i> কল</button>
-<button @click="orderDetailOpen=false" aria-label="ফিরে যান" class="btn-ghost w-8 h-8 p-0 flex items-center justify-center rounded-xl"><i class="fa-solid fa-xmark"></i></button>
+    <div class="flex items-center justify-between mb-4">
+      <div><p class="font-display text-xl" style="color:var(--fg)">অর্ডার বিবরণ</p><span class="text-xs font-bold px-2 py-0.5 rounded-full inline-block mt-1" :style="viewOrder?ordKindStyle(viewOrder):''" x-text="viewOrder?ordKindText(viewOrder):''"></span></div>
+      <button @click="orderDetailOpen=false" class="btn-ghost w-8 h-8 p-0 flex items-center justify-center rounded-xl"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <template x-if="viewOrder">
       <div class="space-y-4">
@@ -2885,14 +2872,12 @@ catch(e){this.showToast('সেভ হয়নি, ইন্টারনেট 
               <template x-if="o.dueState||_dueHeld(o)"><span class="oc2-fl" style="background:#FEF2F2;color:#B91C1C;border-color:#FECACA" x-text="o.dueState?('ডেলিভারি পাওনা ৳'+(o.dueAmount||0)+(o.dueState==='settled'?' (কাটা হয়েছে)':'')):('অগ্রিম চার্জ রিসেলার নিয়েছে ৳'+_dueShip(o))"></span></template>
             </div>
             <div class="oc2-act">
-              <template x-if="o.status==='পেন্ডিং'"><button type="button" class="oc2-b ok" @click="updateOrderStatus(o.fbKey,'প্রসেসিং')"><i class="fa-solid fa-check"></i> কনফার্ম</button></template>
+              <template x-if="o.status==='পেন্ডিং'"><button type="button" class="oc2-b ok" @click="o.verifiedAt?prepOpen(o):verOpen(o)"><i class="fa-solid fa-check"></i> <span x-text="o.verifiedAt?'প্রস্তুত':'ভেরিফাই'"></span></button></template>
               <template x-if="o.status==='প্রসেসিং'"><button type="button" class="oc2-b ok" @click="updateOrderStatus(o.fbKey,'পাঠানো হচ্ছে')"><i class="fa-solid fa-truck-fast"></i> পাঠান</button></template>
               <template x-if="o.status==='পাঠানো হচ্ছে'"><button type="button" class="oc2-b ok" @click="updateOrderStatus(o.fbKey,'ডেলিভার্ড')"><i class="fa-solid fa-circle-check"></i> ডেলিভার্ড</button></template>
               <template x-if="o.status==='পেন্ডিং'||o.status==='প্রসেসিং'"><button type="button" class="oc2-b no" @click="askReject(o)"><i class="fa-solid fa-xmark"></i> রিজেক্ট</button></template>
               <template x-if="o.status==='পাঠানো হচ্ছে'"><button type="button" class="oc2-b no" @click="if(confirm('অর্ডার #'+o.id+' রিটার্ন হিসেবে চিহ্নিত করবেন?'))updateOrderStatus(o.fbKey,'রিটার্ন')"><i class="fa-solid fa-rotate-left"></i> রিটার্ন</button></template>
-              <div class="ddc-row" x-show="o.status==='পেন্ডিং'"><button type="button" class="ddc-btn" @click="$dispatch('dd-call',o)"><i class="fa-solid fa-phone"></i> <span x-text="o.callConfirm?'কল হয়েছে':'কল'"></span></button><button type="button" class="ddc-btn ddv" x-show="o.callConfirm&&o.callConfirm.result==='নিবে'&&!o.verifiedAt" @click="$dispatch('dd-verify',o)"><i class="fa-solid fa-shield-halved"></i> ভেরিফাই</button><span class="ddc-ok" x-show="ddIsReady(o)">✅ ভেরিফাইড</span></div>
-<p class="text-xs" style="color:var(--fg2)" x-show="o.status==='পেন্ডিং'&&o.callConfirm" x-text="ddLabel(o)+(o.callConfirm&&o.callConfirm.note?' · '+o.callConfirm.note:'')"></p>
-<button type="button" class="oc2-b vw" @click="viewOrder=o;orderDetailOpen=true"><i class="fa-solid fa-eye"></i> বিস্তারিত</button>
+              <button type="button" class="oc2-b vw" @click="viewOrder=o;orderDetailOpen=true"><i class="fa-solid fa-eye"></i> বিস্তারিত</button>
             </div>
             <div class="oc2-ft">
               <select @change="$event.target.value==='বাতিল'?(askReject(o),$event.target.value=o.status):(_itRes(o)&&['ডেলিভার্ড','রিটার্ন'].includes($event.target.value)?(updateOrderStatus(o.fbKey,$event.target.value),$event.target.value=o.status):updateOrderStatus(o.fbKey,$event.target.value))" :value="o.status" class="oc2-sel"><option>পেন্ডিং</option><option>প্রসেসিং</option><option>পাঠানো হচ্ছে</option><option>ডেলিভার্ড</option><option>বাতিল</option><option>রিটার্ন</option></select>
@@ -2901,10 +2886,7 @@ catch(e){this.showToast('সেভ হয়নি, ইন্টারনেট 
           </div>
         </template>
       </div></template>
-      <div class="ddc-stages" x-show="activeTab==='orders'">
-<button type="button" style="background:#B45309" @click="$dispatch('dd-ready','pending')"><span>⏳ পেন্ডিং (বুকিং বাকি)</span><b x-text="ddReady(fbOrders).length"></b></button>
-<button type="button" style="background:#15803D" @click="$dispatch('dd-ready','booked')"><span>📦 বুকিং</span><b x-text="ddBooked(fbOrders).length"></b></button></div>
-<div x-show="filteredOrders.length===0" class="text-center py-12" style="color:var(--fg3)">
+      <div x-show="filteredOrders.length===0" class="text-center py-12" style="color:var(--fg3)">
         <i class="fa-solid fa-receipt text-4xl mb-3 opacity-30"></i><p class="text-sm">কোনো অর্ডার নেই</p>
       </div>
     </div>
@@ -3284,7 +3266,7 @@ catch(e){this.showToast('সেভ হয়নি, ইন্টারনেট 
   </div>
 
   <!-- ══ অর্ডার লিস্ট: সব অর্ডার / ডেলিভার্ড / বাতিল (এই মার্কআপ আগের ফাইলে ছিল না, তাই তালিকা দেখাত না) ══ -->
-  <div x-show="['orders','delivered','cancelled'].includes(activeTab)" x-cloak class="animate-fade-in space-y-3">
+  <div x-show="['orders','ordpending','delivered','cancelled'].includes(activeTab)" x-cloak class="animate-fade-in space-y-3">
     <div class="dd-card-sm p-3" style="border-left:4px solid var(--accent)"><p class="text-xs font-bold" style="color:var(--fg)" x-text="ordTabSummary()"></p></div>
     <div class="flex flex-wrap items-center gap-2">
       <template x-for="g in ordGrpList" :key="'og'+g.k">
@@ -3297,22 +3279,13 @@ catch(e){this.showToast('সেভ হয়নি, ইন্টারনেট 
       </template>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <template x-if="activeTab==='orders'">
-        <div class="flex flex-wrap gap-2">
-          <template x-for="st in ['সব','পেন্ডিং','প্রসেসিং','পাঠানো হচ্ছে']" :key="'oc'+st">
-            <button type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold" style="cursor:pointer" :style="oFilt===st?'background:var(--accent);color:#fff;border:1px solid var(--accent)':'background:var(--card);color:var(--fg2);border:1px solid var(--border)'" @click="oFilt=st"><span x-text="st"></span><span x-show="st!=='সব'" x-text="' ('+opCount(st)+')'"></span></button>
-          </template>
-        </div>
-      </template>
       <input class="dd-input" style="max-width:280px;margin-left:auto" x-model="orderSearch" placeholder="অর্ডার আইডি / ফোন / নাম"/>
       <label class="text-xs flex items-center gap-1 cursor-pointer" style="color:var(--fg2)" x-show="suspectCount>0"><input type="checkbox" x-model="orderSuspectOnly"/> সন্দেহজনক (<span x-text="suspectCount"></span>)</label>
     </div>
     <div x-show="filteredOrders.length===0" class="text-center py-12 text-sm" style="color:var(--fg3)"><i class="fa-solid fa-inbox text-4xl mb-3 opacity-30"></i><p>এখানে কোনো অর্ডার নেই</p></div>
     <template x-for="o in filteredOrders" :key="'ol'+o.fbKey">
-<div class="dd-card p-4 space-y-2">
-<div class="ddc-row" x-show="o.status==='পেন্ডিং'"><button type="button" class="ddc-btn" @click="$dispatch('dd-call',o)"><i class="fa-solid fa-phone"></i> <span x-text="o.callConfirm?'কল হয়েছে':'কল'"></span></button><button type="button" class="ddc-btn ddv" x-show="o.callConfirm&&o.callConfirm.result==='নিবে'&&!o.verifiedAt" @click="$dispatch('dd-verify',o)"><i class="fa-solid fa-shield-halved"></i> ভেরিফাই</button><span class="ddc-ok" x-show="ddIsReady(o)">✅ ভেরিফাইড</span></div>
-<p class="text-xs" style="color:var(--fg2)" x-show="o.status==='পেন্ডিং'&&o.callConfirm" x-text="ddLabel(o)+(o.callConfirm&&o.callConfirm.note?' · '+o.callConfirm.note:'')"></p>
-<div class="flex items-center gap-2 flex-wrap">
+      <div class="dd-card p-4 space-y-2">
+        <div class="flex items-center gap-2 flex-wrap">
           <p class="font-bold text-sm" style="color:var(--fg)" x-text="'#'+o.id"></p>
           <span class="text-xs px-2 py-0.5 rounded-full font-bold" :style="ordKindStyle(o)" x-text="ordKindText(o)"></span>
           <span class="text-xs px-2 py-0.5 rounded-full font-bold" :class="chipCls(o.status)" x-text="o.status||'—'"></span>
@@ -3327,12 +3300,18 @@ catch(e){this.showToast('সেভ হয়নি, ইন্টারনেট 
         <template x-if="o.orderType==='reseller'&&o.resellerPhone">
           <p class="text-xs" style="color:var(--fg2)"><i class="fa-solid fa-store mr-1"></i><b x-text="getResellerName(o.resellerPhone)"></b> · <span class="font-mono" x-text="o.resellerPhone"></span></p>
         </template>
+        <p class="wf-log" x-show="lastCall(o)" x-text="lastCall(o)"></p>
+        <p class="wf-ok" x-show="o.status==='পেন্ডিং'&&o.verifiedAt"><i class="fa-solid fa-circle-check"></i> যাচাই হয়েছে</p>
+        <div class="wf-top" x-show="ordGroup(o)==='active'&&o.status==='পেন্ডিং'">
+          <a class="wf-call" :href="'tel:'+(o.phone||'')" @click="callOpen(o)"><i class="fa-solid fa-phone"></i> কল</a>
+          <button type="button" class="wf-ver" @click="verOpen(o)"><i class="fa-solid fa-shield-halved"></i> <span x-text="o.verifiedAt?'আবার এডিট':'ভেরিফাই'"></span></button>
+        </div>
         <div class="flex flex-wrap gap-2 pt-1">
-          <button type="button" class="btn-primary" :disabled="op.busy===o.fbKey" x-show="false" @click="opMove(o,'প্রসেসিং')"><i class="fa-solid fa-gears mr-1"></i> প্রসেসিংয়ে পাঠান</button>
+          <button type="button" class="btn-primary" :disabled="op.busy===o.fbKey" x-show="ordGroup(o)==='active'&&o.status==='পেন্ডিং'&&o.verifiedAt" @click="prepOpen(o)"><i class="fa-solid fa-box mr-1"></i> প্রস্তুত হয়েছে → প্রসেসিং</button>
           <button type="button" class="btn-primary" :disabled="op.busy===o.fbKey" x-show="ordGroup(o)==='active'&&o.status==='প্রসেসিং'" @click="opMove(o,'পাঠানো হচ্ছে')"><i class="fa-solid fa-truck-fast mr-1"></i> পাঠানো হয়েছে</button>
           <button type="button" class="btn-primary" :disabled="op.busy===o.fbKey" x-show="ordGroup(o)==='active'&&o.status==='পাঠানো হচ্ছে'" @click="opMove(o,'ডেলিভার্ড')"><i class="fa-solid fa-circle-check mr-1"></i> ডেলিভার্ড</button>
           <button type="button" class="btn-ghost" style="color:#DC2626" :disabled="op.busy===o.fbKey" x-show="ordGroup(o)==='active'" @click="opCancel(o)"><i class="fa-solid fa-ban mr-1"></i> বাতিল</button>
-<button type="button" class="btn-ghost" @click="viewOrder=o;orderDetailOpen=true"><i class="fa-solid fa-eye mr-1"></i> বিস্তারিত</button>
+          <button type="button" class="btn-ghost" @click="viewOrder=o;orderDetailOpen=true"><i class="fa-solid fa-eye mr-1"></i> বিস্তারিত</button>
           <button type="button" class="btn-ghost" style="color:#DC2626" :disabled="op.busy===o.fbKey" x-show="ordGroup(o)!=='active'" @click="deleteOrder(o.fbKey)"><i class="fa-solid fa-trash mr-1"></i> সরান</button>
         </div>
       </div>
@@ -3369,15 +3348,16 @@ catch(e){this.showToast('সেভ হয়নি, ইন্টারনেট 
             </template>
           </div>
         </template>
+        <p class="wf-log" x-show="lastLog(o)" x-text="lastLog(o)"></p>
         <div class="flex flex-wrap gap-2 pt-1">
+          <a class="wf-call" :href="'tel:'+(o.phone||'')" @click="callOpen(o)"><i class="fa-solid fa-phone"></i> কল</a>
+          <button type="button" class="btn-ghost" @click="updOpen(o)"><i class="fa-solid fa-location-dot mr-1"></i> আপডেট দিন</button>
           <button type="button" class="btn-primary" :disabled="op.busy===o.fbKey" x-show="o.status==='পেন্ডিং'" @click="opMove(o,'প্রসেসিং')"><i class="fa-solid fa-gears mr-1"></i> প্রসেসিংয়ে পাঠান</button>
           <button type="button" class="btn-primary" :disabled="op.busy===o.fbKey" x-show="o.status==='প্রসেসিং'" @click="opMove(o,'পাঠানো হচ্ছে')"><i class="fa-solid fa-truck-fast mr-1"></i> পাঠানো হয়েছে</button>
           <button type="button" class="btn-primary" :disabled="op.busy===o.fbKey" x-show="o.status==='পাঠানো হচ্ছে'" @click="opMove(o,'ডেলিভার্ড')"><i class="fa-solid fa-circle-check mr-1"></i> ডেলিভার্ড</button>
           <button type="button" class="btn-ghost" :disabled="op.busy===o.fbKey" x-show="o.status==='পাঠানো হচ্ছে'" @click="opMove(o,'রিটার্ন')"><i class="fa-solid fa-rotate-left mr-1"></i> রিটার্ন</button>
           <button type="button" class="btn-ghost" style="color:#DC2626" :disabled="op.busy===o.fbKey" @click="opCancel(o)"><i class="fa-solid fa-ban mr-1"></i> বাতিল</button>
-          <div class="ddc-row" x-show="o.status==='পেন্ডিং'"><button type="button" class="ddc-btn" @click="$dispatch('dd-call',o)"><i class="fa-solid fa-phone"></i> <span x-text="o.callConfirm?'কল হয়েছে':'কল'"></span></button><button type="button" class="ddc-btn ddv" x-show="o.callConfirm&&o.callConfirm.result==='নিবে'&&!o.verifiedAt" @click="$dispatch('dd-verify',o)"><i class="fa-solid fa-shield-halved"></i> ভেরিফাই</button><span class="ddc-ok" x-show="ddIsReady(o)">✅ ভেরিফাইড</span></div>
-<p class="text-xs" style="color:var(--fg2)" x-show="o.status==='পেন্ডিং'&&o.callConfirm" x-text="ddLabel(o)+(o.callConfirm&&o.callConfirm.note?' · '+o.callConfirm.note:'')"></p>
-<button type="button" class="btn-ghost" @click="viewOrder=o;orderDetailOpen=true"><i class="fa-solid fa-eye mr-1"></i> বিস্তারিত</button>
+          <button type="button" class="btn-ghost" @click="viewOrder=o;orderDetailOpen=true"><i class="fa-solid fa-eye mr-1"></i> বিস্তারিত</button>
         </div>
       </div>
     </template>
@@ -4823,7 +4803,7 @@ function Admin(){return{
   gr:{rules:{},saved:{},busy:false,open:''},
   gp:{saved:null,loaded:false,busy:false,msg:'',normalPct:'',resellPct:'',marketPct:''},lp:{defN:'',defR:'',defM:'',loaded:false,busy:false},pm:{open:'',busy:'',edit:{}},
   dp:{rs:'',ns:'',loaded:false,busy:false},
-  op:{f:'পেন্ডিং',q:'',busy:''},
+  op:{f:'প্রসেসিং',q:'',busy:''},
   shBusy:'',isMob:false,
   rcfg:{homeCats:{on:false,groups:[]},youtubeLink:'',telegramGroup:'',supportTelegram:'',supportNumber:'',supportWhatsapp:'',boostKeys:'',topKeys:'',rechargeEnabled:true,rechargeCommissionPct:1,rechargeMin:10,rechargeMax:5000,rechargeNotice:'',pages:{ecom:{title:'',body:'',btnText:'',btnLink:''},print:{title:'',body:'',btnText:'',btnLink:''},guideline:{title:'',body:'',btnText:'',btnLink:''}},learning:[],faq:[],workVideo:{active:false,url:'',thumb:'',title:'',sub:''},pendingVideo:{active:false,url:'',thumb:'',title:'',sub:''},marketing:{title:'',sub:'',items:[]},...(()=>{const f=(x)=>x;return {contact:{helplines:[],hours:'',offlineMsg:'',email:'',facebookGroup:'',facebookPage:'',messenger:'',instagram:'',tiktok:'',website:'',appLink:''},buttons:[],builtinOverrides:{},announce:{marquee:'',popup:{active:false,title:'',body:'',image:'',btnText:'',btnLink:'',showOnce:true,expiresAtStr:'',expiresAt:0,updatedAt:0}},features:{freelance:true,referral:true,withdraw:true,deposit:true,print:true,ecom:true,recharge:true,maintenanceMsg:''},withdraw:{min:0,max:0,feePct:0,methodsText:'',methods:[],notice:''},deposit:{min:0,methods:[],notice:''},referral:{text:''}}})()},
   svcEditKey:'',svcUploading:false,svcForm:{title:'',cat:'',banner:'',provider:'',unitPrice:'',unitLabel:'Dollar',minQty:1,maxQty:100,details:'',active:true},
@@ -4839,7 +4819,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
   totalUsers:0,productCount:0,
 
   prodSearch:'',prodSectionF:'',prodCatF:'',
-  orderSearch:'',oFilt:'সব',ordGrp:'all',ordSub:'all',archVer:0,arch:{denied:false,last:0,written:0,count:0},histQ:'',histSel:'',histOpen:{},rhQ:'',rhSel:'',rhOpen:{},orderSuspectOnly:false,custStats:{busy:false,msg:'',last:0},_ordersLoaded:false,unmigOpen:false,
+  orderSearch:'',oFilt:'সব',wf:{m:'',key:'',busy:false,f:null,text:'',result:'',show:true},ordGrp:'all',ordSub:'all',archVer:0,arch:{denied:false,last:0,written:0,count:0},histQ:'',histSel:'',histOpen:{},rhQ:'',rhSel:'',rhOpen:{},orderSuspectOnly:false,custStats:{busy:false,msg:'',last:0},_ordersLoaded:false,unmigOpen:false,
   orderDetailOpen:false,viewOrder:null,
   msgM:{kind:'custom',text:'',busy:false},rejM:{open:false,o:null,reason:'',busy:false},
   msgKinds:[
@@ -4904,7 +4884,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
 
   tabLabels:{dbz_api:'BD API Connection',dbz_products:'BD Supplier Products',dbz_cats:'BD Category Mapping',dbz_imported:'BD Imported Products',dbz_profit:'BD Profit Management',dbz_dups:'BD Duplicate Review',dbz_orders:'BD Supplier Orders',dbz_sync:'BD Sync & Logs',cj_api:'API Connections',cj_cats:'CJ Product Categories',cj_products:'All Supplier Products',cj_imported:'Imported Products',cj_bulk:'Bulk Import',cj_pricing:'Profit & Pricing Settings',cj_delivery:'Delivery Charge Settings',cj_sync:'Product Synchronization',cj_history:'Import History',subs:'প্রোডাক্ট অ্যাপ্রুভাল',mysubs:'আমার জমা দেওয়া পণ্য',team:'স্টাফ ও অ্যাক্সেস',reslinks:'রিসেলার লিংক',blocklist:'ফ্রড ও ব্লকলিস্ট',sup_keys:'API কী',sup_import:'পণ্য ইমপোর্ট',sup_intl:'ইন্টারন্যাশনাল ক্যাটাগরি',sup_ship:'ইন্টারন্যাশনাল ডেলিভারি',sup_orders:'সাপ্লায়ার অর্ডার',
     dashboard:'ড্যাশবোর্ড',upload:'পণ্য আপলোড',products:'সব পণ্য',categories:'ক্যাটাগরি',sections:'সেকশন',
-    assignment:'পণ্য অ্যাসাইনমেন্ট',eid:'ঈদ কালেকশন',pinned:'পিন করা পণ্য',hanger:'হ্যাঙ্গার পণ্য',orders:'নতুন অর্ডার',ordproc:'অর্ডার প্রসেসিং',delivered:'ডেলিভারি',cancelled:'বাতিল অর্ডার',history:'গ্রাহক ইতিহাস',reshist:'রিসেলার ইতিহাস',
+    assignment:'পণ্য অ্যাসাইনমেন্ট',eid:'ঈদ কালেকশন',pinned:'পিন করা পণ্য',hanger:'হ্যাঙ্গার পণ্য',orders:'নতুন অর্ডার',ordpending:'পেন্ডিং',ordproc:'অর্ডার প্রসেসিং',delivered:'ডেলিভারি',cancelled:'বাতিল অর্ডার',history:'গ্রাহক ইতিহাস',reshist:'রিসেলার ইতিহাস',
     notifications:'নোটিফিকেশন',buttons:'কাস্টম বাটন',banners:'ব্যানার ও কভার',settings:'সেটিংস',fbmeta:'Facebook/Meta Settings',appcfg:'অ্যান্ড্রয়েড অ্যাপ',signupguard:'অ্যাকাউন্ট লিমিট (আইপি/ডিভাইস)',refpay:'রেফারেল পেআউট',appearance:'থিম ও কালার',
     resellers:'রিসেলার ম্যানেজমেন্ট',withdrawals:'রিসেলার উইথড্র',deposits:'রিসেলার ডিপোজিট',tickets:'সাপোর্ট টিকেট',
     dues:'ডেলিভারি পাওনা',vendors:'ভেন্ডর/সাপ্লায়ার',custwallet:'গ্রাহক ওয়ালেট',baladj:'ব্যালেন্স সমন্বয়',
@@ -4951,14 +4931,14 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
     return this.fbOrders
       .filter(o=>!this.staff||!!o.resellerPhone)
       .filter(o=>this.ordKindOk(o))
-      .filter(o=>this.ordGroup(o)===want&&(want!=='active'||this.oFilt==='সব'||o.status===this.oFilt))
-      .filter(o=>want!=='active'||this.orderSearch||!(ddIsReady(o)||(this.oFilt==='সব'&&ddIsBooked(o))))
+      .filter(o=>this.ordGroup(o)===want&&this.ordStageOk(o))
       .filter(o=>!this.orderSearch||o.customerName?.includes(this.orderSearch)||o.phone?.includes(this.orderSearch)||String(o.id).includes(this.orderSearch))
       .filter(o=>!this.orderSuspectOnly||!!this.orderSuspect(o));
   },
   get suspectCount(){return this.fbOrders.filter(o=>!!this.orderSuspect(o)).length},
   get unmigratedResellers(){return this.fbResellers.filter(r=>r.authMigrated!==true)},
-  get pendingCount(){return this.fbOrders.filter(o=>o.status==='পেন্ডিং').length},
+  get pendingCount(){return this.fbOrders.filter(o=>o.status==='পেন্ডিং'&&!o.verifiedAt).length},
+  get verifiedCount(){return this.fbOrders.filter(o=>o.status==='পেন্ডিং'&&o.verifiedAt).length},
   // ══ RESELLER / MLM GETTERS (NEW) ══
   get pendingResellers(){return this.fbResellers.filter(r=>r.status==='pending')},
   get approvedResellers(){return this.fbResellers.filter(r=>r.status==='approved'||r.status==='blocked')},
@@ -5079,7 +5059,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
   hubs:[
     {id:'dashboard',label:'ড্যাশবোর্ড',ic:'fa-chart-line',tabs:['dashboard']},
     {id:'catalog',label:'পণ্য ও সাজানো',ic:'fa-boxes-stacked',tabs:['upload','products','categories','sections','assignment','eid','pinned','hanger','subs','mysubs']},
-    {id:'orders',label:'অর্ডার',ic:'fa-receipt',tabs:['orders','ordproc','delivered','cancelled','history','reshist','blocklist']},
+    {id:'orders',label:'অর্ডার',ic:'fa-receipt',tabs:['orders','ordpending','ordproc','delivered','cancelled','history','reshist','blocklist']},
     {id:'money',label:'ওয়ালেট ও টাকা',ic:'fa-wallet',tabs:['custwallet','deposits','withdrawals','baladj']},
     {id:'supplier',label:'সাপ্লায়ার API',ic:'fa-plug',tabs:['sup_keys','sup_import','sup_intl','sup_ship','sup_orders']},
     {id:'dropship',label:'Dropshipping Management',ic:'fa-boxes-packing',tabs:['cj_api', 'cj_cats', 'cj_products', 'cj_imported', 'cj_bulk', 'cj_pricing', 'cj_delivery', 'cj_sync', 'cj_history']},
@@ -5089,7 +5069,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
     {id:'settings',label:'সেটিংস ও থিম',ic:'fa-gear',tabs:['settings','fbmeta','appearance','appcfg','signupguard']},
     {id:'team',label:'স্টাফ ও অ্যাক্সেস',ic:'fa-user-shield',tabs:['team']}
   ],
-  tabIcons:{dbz_api:'fa-plug',dbz_products:'fa-store',dbz_cats:'fa-sitemap',dbz_imported:'fa-box-open',dbz_profit:'fa-percent',dbz_dups:'fa-clone',dbz_orders:'fa-truck-fast',dbz_sync:'fa-rotate',ordproc:'fa-gears',dues:'fa-hand-holding-dollar',cj_api:'fa-plug',cj_cats:'fa-sitemap',cj_products:'fa-store',cj_imported:'fa-box-open',cj_bulk:'fa-boxes-packing',cj_pricing:'fa-percent',cj_delivery:'fa-truck-fast',cj_sync:'fa-rotate',cj_history:'fa-clock-rotate-left',appcfg:'fa-mobile-screen-button',signupguard:'fa-shield-halved',fbmeta:'fa-bullhorn',refpay:'fa-users',subs:'fa-clipboard-check',mysubs:'fa-paper-plane',team:'fa-user-shield',delivered:'fa-truck-fast',cancelled:'fa-ban',history:'fa-clock-rotate-left',reshist:'fa-people-group',reslinks:'fa-link',blocklist:'fa-user-slash',sup_keys:'fa-key',sup_import:'fa-cloud-arrow-down',sup_intl:'fa-earth-asia',sup_ship:'fa-plane-departure',sup_orders:'fa-truck-arrow-right',dashboard:'fa-chart-line',upload:'fa-cloud-arrow-up',products:'fa-boxes-stacked',categories:'fa-tags',sections:'fa-layer-group',assignment:'fa-arrows-up-down-left-right',eid:'fa-moon',pinned:'fa-thumbtack',hanger:'fa-star',orders:'fa-receipt',custwallet:'fa-user-clock',deposits:'fa-arrow-down',withdrawals:'fa-arrow-up',resellers:'fa-store',vendors:'fa-industry',notifications:'fa-bell',buttons:'fa-hand-pointer',banners:'fa-images',tickets:'fa-headset',settings:'fa-gear',appearance:'fa-palette',recharges:'fa-mobile-screen',services:'fa-briefcase',svcorders:'fa-clipboard-list',resellcfg:'fa-sliders'},
+  tabIcons:{dbz_api:'fa-plug',dbz_products:'fa-store',dbz_cats:'fa-sitemap',dbz_imported:'fa-box-open',dbz_profit:'fa-percent',dbz_dups:'fa-clone',dbz_orders:'fa-truck-fast',dbz_sync:'fa-rotate',ordproc:'fa-gears',ordpending:'fa-hourglass-half',dues:'fa-hand-holding-dollar',cj_api:'fa-plug',cj_cats:'fa-sitemap',cj_products:'fa-store',cj_imported:'fa-box-open',cj_bulk:'fa-boxes-packing',cj_pricing:'fa-percent',cj_delivery:'fa-truck-fast',cj_sync:'fa-rotate',cj_history:'fa-clock-rotate-left',appcfg:'fa-mobile-screen-button',signupguard:'fa-shield-halved',fbmeta:'fa-bullhorn',refpay:'fa-users',subs:'fa-clipboard-check',mysubs:'fa-paper-plane',team:'fa-user-shield',delivered:'fa-truck-fast',cancelled:'fa-ban',history:'fa-clock-rotate-left',reshist:'fa-people-group',reslinks:'fa-link',blocklist:'fa-user-slash',sup_keys:'fa-key',sup_import:'fa-cloud-arrow-down',sup_intl:'fa-earth-asia',sup_ship:'fa-plane-departure',sup_orders:'fa-truck-arrow-right',dashboard:'fa-chart-line',upload:'fa-cloud-arrow-up',products:'fa-boxes-stacked',categories:'fa-tags',sections:'fa-layer-group',assignment:'fa-arrows-up-down-left-right',eid:'fa-moon',pinned:'fa-thumbtack',hanger:'fa-star',orders:'fa-receipt',custwallet:'fa-user-clock',deposits:'fa-arrow-down',withdrawals:'fa-arrow-up',resellers:'fa-store',vendors:'fa-industry',notifications:'fa-bell',buttons:'fa-hand-pointer',banners:'fa-images',tickets:'fa-headset',settings:'fa-gear',appearance:'fa-palette',recharges:'fa-mobile-screen',services:'fa-briefcase',svcorders:'fa-clipboard-list',resellcfg:'fa-sliders'},
   get activeHub(){return this.visibleHubs.find(h=>h.tabs.includes(this.activeTab))||null},
   goHub(h){const t=h.tabs.includes(this.activeTab)?this.activeTab:h.tabs[0];this.goTab(t)},
   // ══════════ কুরিয়ার ট্র্যাকিং (ম্যানুয়াল, API ছাড়া) ══════════
@@ -5560,7 +5540,7 @@ async applyAdjust(){
     this.ic.saving=false;
   },
   async supRoute(k){try{await this.supApi('/orders/'+k+'/route',{method:'POST'});this.showToast('সাপ্লায়ারে পাঠানো হয়েছে ✅')}catch(e){this.showToast(e.message,'error')}},
-  tabBadge(t){const m={dues:this.dueResellers.length,subs:this.pendingSubs.length,orders:this.pendingCount,resellers:this.pendingResellers.length,withdrawals:this.pendingWithdrawals.length,deposits:this.pendingDeposits.length,tickets:this.pendingTickets.length,recharges:this.fbRecharges.filter(r=>r.status==='pending').length,svcorders:this.fbSvcOrders.filter(o=>o.status==='pending').length,custwallet:this.custPendingCount('deposit')+this.custPendingCount('withdraw')};return m[t]||0},
+  tabBadge(t){const m={dues:this.dueResellers.length,subs:this.pendingSubs.length,orders:this.pendingCount,ordpending:this.verifiedCount,resellers:this.pendingResellers.length,withdrawals:this.pendingWithdrawals.length,deposits:this.pendingDeposits.length,tickets:this.pendingTickets.length,recharges:this.fbRecharges.filter(r=>r.status==='pending').length,svcorders:this.fbSvcOrders.filter(o=>o.status==='pending').length,custwallet:this.custPendingCount('deposit')+this.custPendingCount('withdraw')};return m[t]||0},
   hubBadge(h){return h.tabs.reduce((a,t)=>a+this.tabBadge(t),0)},
   // ══════════ গ্রাহক ওয়ালেট ══════════
   get filteredCust(){return [...this.fbCustDeposits,...this.fbCustWithdrawals].filter(r=>(this.custKind==='সব'||r.kind===this.custKind)&&(this.custF==='সব'||(this.custF==='pending'?r.status==='pending':r.status!=='pending'))).sort((a,b)=>(b.requestedAt||0)-(a.requestedAt||0))},
@@ -5597,7 +5577,7 @@ async applyAdjust(){
     {k:'catalog',label:'নতুন প্রোডাক্ট অ্যাড/এডিট',desc:'সরাসরি পণ্য, ক্যাটাগরি, সেকশন যোগ ও এডিট (অনুমোদন লাগবে না)',tabs:['upload','products','categories','sections','assignment','eid','pinned','hanger']},
     {k:'importer',label:'ইম্পোর্টিং',desc:'সাপ্লায়ার থেকে পণ্য ইম্পোর্ট ও সাপ্লায়ার অর্ডার (API কী শুধু অ্যাডমিন)',tabs:['sup_import','sup_orders']},
     {k:'resell',label:'রিসেলিং',desc:'রিসেলার, লিংক, ভেন্ডর, রিচার্জ, সার্ভিস ও রিসেলিং সেটিংস',tabs:['resellers','dues','reslinks','vendors','recharges','services','svcorders','resellcfg']},
-    {k:'rsorders',label:'রিসেলিং অর্ডার ও ডেলিভারি',desc:'শুধু রিসেলিং প্রোডাক্ট অর্ডার দেখা ও ডেলিভারি স্ট্যাটাস বদলানো (অন্য অর্ডার দেখা যাবে না)',tabs:['orders','ordproc']},
+    {k:'rsorders',label:'রিসেলিং অর্ডার ও ডেলিভারি',desc:'শুধু রিসেলিং প্রোডাক্ট অর্ডার দেখা ও ডেলিভারি স্ট্যাটাস বদলানো (অন্য অর্ডার দেখা যাবে না)',tabs:['orders','ordpending','ordproc']},
     {k:'intl',label:'ইন্টারন্যাশনাল',desc:'বিদেশে পণ্য ও ডেলিভারি, ইন্টারন্যাশনাল ক্যাটাগরি',tabs:['sup_intl','sup_ship']}
   ],
   can(k){return !this.staff||(this.staff.perms||{})[k]===true},
@@ -5605,6 +5585,7 @@ async applyAdjust(){
     if(t==='shome')return !!this.staff;
     if(!this.staff)return t!=='mysubs';
     const P=this.staff.perms||{};
+    if(t==='ordpending')t='orders';
     if(t==='team'||t==='fbmeta'||t==='refpay'||t==='appcfg'||t==='signupguard')return false;
     if(t==='mysubs')return P.submit===true;
     if(t==='subs')return P.approve===true;
@@ -6487,16 +6468,16 @@ async applyAdjust(){
   ordKindStyle(o){const m=this.ordKindMeta(this.ordKind(o));return 'background:'+m.bg+';color:'+m.c+';border:1px solid '+m.b},
   ordKindText(o){const m=this.ordKindMeta(this.ordKind(o));return m.i+' '+m.t},
   ordKindOk(o){const k=this.ordKind(o),g=this.ordGrp,s=this.ordSub;if(g==='all')return true;if(g==='normal')return s==='all'?(k==='normal'||k==='global'):(k===(s==='global'?'global':'normal'));return s==='all'?(k==='reseller'||k==='rglobal'):(k===(s==='global'?'rglobal':'reseller'))},
-  get ordCounts(){const want=this.activeTab==='delivered'?'delivered':(this.activeTab==='cancelled'?'cancelled':'active'),c={normal:0,global:0,reseller:0,rglobal:0};this.fbOrders.filter(o=>(!this.staff||!!o.resellerPhone)&&this.ordGroup(o)===want&&(want!=='active'||this.oFilt==='সব'||o.status===this.oFilt)).forEach(o=>{c[this.ordKind(o)]++});return c},
+  get ordCounts(){const want=this.activeTab==='delivered'?'delivered':(this.activeTab==='cancelled'?'cancelled':'active'),c={normal:0,global:0,reseller:0,rglobal:0};this.fbOrders.filter(o=>(!this.staff||!!o.resellerPhone)&&this.ordGroup(o)===want&&this.ordStageOk(o)).forEach(o=>{c[this.ordKind(o)]++});return c},
   get ordGrpList(){const c=this.ordCounts;return[{k:'all',t:'সব অর্ডার',i:'fa-layer-group',n:c.normal+c.global+c.reseller+c.rglobal},{k:'normal',t:'নরমাল সাইট',i:'fa-bag-shopping',n:c.normal+c.global},{k:'reseller',t:'রিসেলিং সাইট',i:'fa-store',n:c.reseller+c.rglobal}]},
   get ordSubList(){const c=this.ordCounts;if(this.ordGrp==='normal')return[{k:'all',t:'সব',n:c.normal+c.global},{k:'main',t:'সাধারণ প্রোডাক্ট',n:c.normal},{k:'global',t:'🌍 গ্লোবাল সেকশন',n:c.global}];if(this.ordGrp==='reseller')return[{k:'all',t:'সব',n:c.reseller+c.rglobal},{k:'main',t:'রিসেলার প্রোডাক্ট',n:c.reseller},{k:'global',t:'🌐 রিসেলার গ্লোবাল',n:c.rglobal}];return[]},
   ordItems(o){return Array.isArray(o.items)?o.items:Object.values(o.items||{})},
   ordCountry(o){return (o.globalDest&&o.globalDest.countryName)||(o.intlDest&&o.intlDest.countryName)||''},
   ordChargePending(o){return !!((o.globalDest&&o.globalDest.shippingPending)||(o.intlDest&&o.intlDest.chargePending))},
-  pendingKind(k){return this.fbOrders.filter(o=>o.status==='পেন্ডিং'&&this.ordKind(o)===k).length},
+  pendingKind(k){return this.fbOrders.filter(o=>o.status==='পেন্ডিং'&&!o.verifiedAt&&this.ordKind(o)===k).length},
   ordGroup(o){const s=String(o.status||'');if(s==='ডেলিভার্ড')return 'delivered';if(s==='বাতিল'||/রিটার্ন|ফেরত|cancel|reject/i.test(s)||o.cancelledBy==='reseller')return 'cancelled';if(s==='রিসেলার অ্যাপ্রুভাল')return 'approval';return 'active'},
   chipCls(s){return({'পেন্ডিং':'chip-pending','প্রসেসিং':'chip-processing','পাঠানো হচ্ছে':'chip-outfordelivery','ডেলিভার্ড':'chip-delivered','বাতিল':'chip-cancelled'})[s]||'chip-pending'},
-  ordTabSummary(){const l=this.filteredOrders,s=l.reduce((a,o)=>a+(Number(o.total)||0),0);return (this.activeTab==='delivered'?'✅ ডেলিভারি সম্পন্ন: ':'❌ বাতিল অর্ডার: ')+l.length+'টি · মোট ৳'+s.toLocaleString()},
+  ordTabSummary(){const l=this.filteredOrders,s=l.reduce((a,o)=>a+(Number(o.total)||0),0);return ({delivered:'✅ ডেলিভারি সম্পন্ন: ',cancelled:'❌ বাতিল অর্ডার: ',ordpending:'⏳ যাচাই হওয়া, বুকিং বাকি: '}[this.activeTab]||'🆕 নতুন অর্ডার (যাচাই বাকি): ')+l.length+'টি · মোট ৳'+s.toLocaleString()},
   _ph11(p){return String(p||'').replace(/\D/g,'').slice(-11)},
   _hd(ts){const n=Number(ts);return n?new Date(n).toLocaleDateString('bn-BD',{year:'numeric',month:'short',day:'numeric'}):'—'},
   _itemsTxt(o){const it=Array.isArray(o.items)?o.items:Object.values(o.items||{});return it.map(i=>(i.name||'?')+' ×'+(i.qty||1)+(i.size?' ('+i.size+')':'')+(i.color?' ['+i.color+']':'')+((i.variantNo&&(i.images||[]).length>1)?' [ডিজাইন #'+i.variantNo+']':'')).join(', ')||'—'},
@@ -6723,9 +6704,7 @@ async applyAdjust(){
       const d={trackLog:[...l,{t:now,text}].slice(-40),trackNote:text,trackUpdatedAt:now};
       if(m.kind==='rejected'&&o.status==='বাতিল')d.cancelReason=text.replace(/^.*?কারণ:\s*/,'').slice(0,500)||text.slice(0,500);
       await window.$db.updateOrder(o.fbKey,d);Object.assign(o,d);
-      let ok=false;const kd=k.id==='custom'?'info':k.id;
-if(o.orderType==='reseller'&&o.resellerPhone){await window.$db.pushResellerMessage({resellerPhone:o.resellerPhone,kind:kd,title:title.includes(String(o.id))?title:'অর্ডার #'+o.id+' — '+title,text,orderId:o.id,timestamp:now});ok=true}
-else ok=await this._sendCustMsg(o,{kind:kd,title,body:text},now);
+      const ok=await this._sendCustMsg(o,{kind:k.id==='custom'?'info':k.id,title,body:text},now);
       this.showToast(ok?'কাস্টমারের ইনবক্সে মেসেজ গেছে ✅':'অর্ডার ট্র্যাকিং পেজে দেখাবে (ইনবক্স আইডি নেই) ✅','success');
       m.text='';m.kind='custom';
     }catch(e){this.showToast('মেসেজ পাঠানো যায়নি','error')}
@@ -6744,7 +6723,7 @@ else ok=await this._sendCustMsg(o,{kind:kd,title,body:text},now);
     try{
       const d={status};
       // স্ট্যাটাস বদলালে কাস্টমারের কাছে স্বয়ংক্রিয় আপডেট (ট্র্যাকিং লগ → পপআপ/নোটিফিকেশন)
-      let _auto={'রিটার্ন':'↩️ অর্ডারটি ফেরত এসেছে।','প্রসেসিং':'✅ আপনার অর্ডার গ্রহণ করা হয়েছে — পণ্য এখন প্যাকিং করা হচ্ছে। (এখন বাতিল/পরিবর্তনের জন্য সাপোর্টে যোগাযোগ করুন)','পাঠানো হচ্ছে':'📦 আপনার পণ্য প্যাক করে কুরিয়ারের কাছে হস্তান্তর করা হয়েছে।','ডেলিভার্ড':'🎉 ডেলিভারি সম্পন্ন হয়েছে — ধন্যবাদ!'}[status];
+      let _auto={'প্রসেসিং':'✅ আপনার অর্ডার গ্রহণ করা হয়েছে — পণ্য এখন প্যাকিং করা হচ্ছে। (এখন বাতিল/পরিবর্তনের জন্য সাপোর্টে যোগাযোগ করুন)','পাঠানো হচ্ছে':'📦 আপনার পণ্য প্যাক করে কুরিয়ারের কাছে হস্তান্তর করা হয়েছে।','ডেলিভার্ড':'🎉 ডেলিভারি সম্পন্ন হয়েছে — ধন্যবাদ!'}[status];
       const _now=Date.now(),_rs=String(opts.reason||'').trim().slice(0,500);
       const _cur=(this.fbOrders||[]).find(o=>o.fbKey===key);const _prev=_cur&&_cur.status;
       if(!opts.fromIt&&_cur&&this._itRes(_cur)&&((status==='ডেলিভার্ড'&&_prev!=='ডেলিভার্ড')||(status==='রিটার্ন'&&_prev!=='রিটার্ন'))){this.itOpen(status==='ডেলিভার্ড'?'deliver':'return','all',_cur,'order');return}
@@ -6756,6 +6735,7 @@ else ok=await this._sendCustMsg(o,{kind:kd,title,body:text},now);
         await window.$db.pushWalletTx({resellerPhone:_cur.resellerPhone,amount:-_amt,type:'order_pay',note:'অর্ডার #'+_cur.id+' — পেমেন্ট (ব্যালেন্স থেকে)',timestamp:Date.now()});
         d.balanceTaken=true;
       }
+      if(opts.note)_auto=opts.note;
       if(_auto&&_cur&&_cur.status!==status){const _l=Array.isArray(_cur.trackLog)?_cur.trackLog:Object.values(_cur.trackLog||{});Object.assign(d,{trackLog:[..._l,{t:_now,text:_auto}],trackNote:_auto,trackUpdatedAt:_now})}
       await window.$db.updateOrder(key,d);
       if(_auto&&_cur&&_prev!==status){const _T={'প্রসেসিং':['processing','✅ অর্ডার কনফার্ম — প্রসেসিং শুরু','আপনার অর্ডার #'+_cur.id+' গ্রহণ করা হয়েছে এবং এখন প্যাকিং/প্রসেসিং চলছে।'],'পাঠানো হচ্ছে':['shipped','🚚 অর্ডার কুরিয়ারে পাঠানো হয়েছে','আপনার অর্ডার #'+_cur.id+' এর পণ্য প্যাক করে কুরিয়ারের কাছে হস্তান্তর করা হয়েছে।'],'ডেলিভার্ড':['delivered','🎉 ডেলিভারি সম্পন্ন হয়েছে','আপনার অর্ডার #'+_cur.id+' ডেলিভারি সম্পন্ন হয়েছে। ধন্যবাদ!'],'বাতিল':['rejected','❌ অর্ডার বাতিল/রিজেক্ট হয়েছে','আপনার অর্ডার #'+_cur.id+' বাতিল করা হয়েছে।'+(_rs?'\nকারণ: '+_rs:'')]}[status];if(_T)this._sendCustMsg(_cur,{kind:_T[0],title:_T[1],body:_T[2]},_now)}
@@ -7527,11 +7507,7 @@ else ok=await this._sendCustMsg(o,{kind:kd,title,body:text},now);
     }else if(status==='পাঠানো হচ্ছে'){
       const tl=o.trackingLink?'\nট্র্যাকিং লিংক: '+o.trackingLink:'';
       await send('shipped','অর্ডার #'+id+' পাঠানো হয়েছে 📦','আপনার অর্ডার #'+id+' প্যাক করে কুরিয়ারের কাছে হস্তান্তর করা হয়েছে।\nকাস্টমার: '+cust+'\nকালেকশন যোগ্য: ৳'+(Math.round((Number(o.collectAmount)||tot)*100)/100)+tl+'\n\nকাস্টমারকে জানিয়ে রাখুন — কুরিয়ার কল করলে যেন রিসিভ করেন।');
-    }else if(status==='ডেলিভার্ড'){
-await send('delivered','অর্ডার #'+id+' ডেলিভারি সম্পন্ন ✅','আপনার অর্ডার #'+id+' সফলভাবে ডেলিভারি হয়েছে।\nকাস্টমার: '+cust+'\nমোট: ৳'+tot);
-}else if(status==='রিটার্ন'){
-await send('return','অর্ডার #'+id+' ফেরত এসেছে ↩️','আপনার অর্ডার #'+id+' ফেরত এসেছে।\nকাস্টমার: '+cust+'\nমোট: ৳'+tot);
-}else if(status==='বাতিল'){
+    }else if(status==='বাতিল'){
       const noCharge=this._opNoCharge===key;this._opNoCharge=null;
       const ship=this._dueShip(o),cost=prev==='প্রসেসিং'||prev==='পাঠানো হচ্ছে';
       const charge=!noCharge&&cost&&!o.trxId&&!o.dueState&&ship>0;
@@ -7542,8 +7518,61 @@ await send('return','অর্ডার #'+id+' ফেরত এসেছে ↩
       }
     }
   },
+  // ══ অর্ডার ওয়ার্কফ্লো: কল → ভেরিফাই → পেন্ডিং → প্রসেসিং → আপডেট ══
+  ordStageOk(o){if(this.activeTab!=='orders'&&this.activeTab!=='ordpending')return true;const st=o.status==='প্রসেসিং'||o.status==='পাঠানো হচ্ছে'?'proc':(o.status==='পেন্ডিং'&&o.verifiedAt?'ordpending':'orders');return st===this.activeTab},
+  _wfList(v){return Array.isArray(v)?v:Object.values(v||{})},
+  _wfOrder(){return (this.fbOrders||[]).find(o=>o.fbKey===this.wf.key)},
+  _wfTime(t){return t?new Date(t).toLocaleString('bn-BD',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''},
+  lastCall(o){const c=this._wfList(o.callLog).slice(-1)[0];return c?'📞 '+c.result+(c.note?' — '+c.note:'')+' · '+this._wfTime(c.t):''},
+  lastLog(o){const e=this._wfList(o.trackLog).slice(-1)[0];return e?'📍 '+e.text+' · '+this._wfTime(e.t):''},
+  _wfStart(m,o,extra){this.wf={m,key:o.fbKey,busy:false,f:null,text:'',result:'',show:true,...extra}},
+  _wfTrack(o,text){const now=Date.now();return{trackLog:[...this._wfList(o.trackLog),{t:now,text}].slice(-40),trackNote:text,trackUpdatedAt:now}},
+  async _wfSave(o,d,msg){this.wf.busy=true;try{await window.$db.updateOrder(o.fbKey,d);Object.assign(o,d);this.wf.m='';this.showToast(msg,'success')}catch(e){console.warn('wf',e);this.showToast('সেভ হয়নি, আবার চেষ্টা করুন','error')}finally{this.wf.busy=false}},
+  callOpen(o){this._wfStart('call',o,{result:'কথা হয়েছে',show:o.status!=='পেন্ডিং'?false:true})},
+  async callSave(){const o=this._wfOrder();if(!o||this.wf.busy)return;
+    const e={t:Date.now(),result:this.wf.result,note:String(this.wf.text||'').trim().slice(0,300),by:(this.staff&&this.staff.name)||'admin'};
+    const pub={'কথা হয়েছে':'কাস্টমারের সাথে কথা হয়েছে।','কল ধরেননি':'কাস্টমার কল ধরছেন না — আবার চেষ্টা করা হবে।','ফোন বন্ধ':'কাস্টমারের ফোন বন্ধ পাওয়া গেছে — আবার চেষ্টা করা হবে।','পরে কল করতে বলেছেন':'কাস্টমার পরে কল করতে বলেছেন।'}[e.result];
+    await this._wfSave(o,{callLog:[...this._wfList(o.callLog),e].slice(-20),...(this.wf.show?this._wfTrack(o,pub):{})},'কলের নোট সেভ হয়েছে ✅')},
+  verOpen(o){this._wfStart('ver',o,{f:{customerName:o.customerName||'',phone:o.phone||'',address:o.address||'',district:o.district||'',division:o.division||'',shipping:Number(o.shipping)||0,
+    items:this.ordItems(o).map((it,i)=>({_i:i,name:it.name||'',img:it.variantImg||(it.images&&it.images[0])||it.img||'',size:it.size||'',color:it.color||'',qty:Number(it.qty)||1,price:Number(it.resellerSellPrice||it.price)||0}))}})},
+  _wfMoney(o){const f=this.wf.f,raw=this.ordItems(o),sum=l=>l.reduce((s,x)=>s+x[0]*x[1],0);
+    const dI=sum(f.items.map(x=>[Number(x.price)||0,Number(x.qty)||0]))-sum(raw.map(x=>[Number(x.resellerSellPrice||x.price)||0,Number(x.qty)||1]));
+    const dS=this.ordChargePending(o)?0:(Number(f.shipping)||0)-(Number(o.shipping)||0);
+    return{dI,dS,d:dI+dS,total:(Number(o.total)||0)+dI+dS}},
+  wfTotal(){const o=this._wfOrder();return o&&this.wf.f?this._wfMoney(o).total:0},
+  async verSave(){const o=this._wfOrder(),f=this.wf.f;if(!o||!f||this.wf.busy)return;
+    const bad=m=>this.showToast(m,'error');
+    if(o.status!=='পেন্ডিং')return bad('এই অর্ডারের স্ট্যাটাস বদলে গেছে, এডিট করা হয়নি');
+    if(!f.customerName.trim()||!f.phone.trim()||!f.address.trim())return bad('নাম, মোবাইল ও ঠিকানা দিন');
+    const raw=this.ordItems(o),res=this._itRes(o);
+    for(const x of f.items){if(!(Number(x.qty)>=1&&Number.isInteger(Number(x.qty))))return bad('পরিমাণ ঠিক নেই');
+      if(!(Number(x.price)>0))return bad('দাম ঠিক নেই');
+      if(res&&Number(x.price)<(Number(raw[x._i].resellerPrice)||0))return bad('বিক্রয়মূল্য রিসেলার প্রাইসের কম হতে পারবে না')}
+    if(!(Number(f.shipping)>=0))return bad('ডেলিভারি চার্জ ঠিক নেই');
+    const items=f.items.map(x=>{const it={...raw[x._i],qty:Number(x.qty)};
+      if(x.size.trim()||it.size!==undefined)it.size=x.size.trim();if(x.color.trim()||it.color!==undefined)it.color=x.color.trim();
+      if(Number(x.price)!==Number(it.resellerSellPrice||it.price)){if(res||it.resellerSellPrice)it.resellerSellPrice=Number(x.price);else it.price=Number(x.price)}return it});
+    const d={},m=this._wfMoney(o);
+    ['customerName','phone','address','district','division'].forEach(k=>{const v=f[k].trim();if(v!==String(o[k]||''))d[k]=v});
+    if(JSON.stringify(items)!==JSON.stringify(raw))d.items=items;
+    if(m.dS)d.shipping=Number(f.shipping);
+    if(m.d){
+      if(o.collectAmount!=null){const c=Number(o.collectAmount)+m.d;if(c<0)return bad('নতুন মোট, অগ্রিম নেওয়া টাকার চেয়ে কম হয়ে যাচ্ছে');d.collectAmount=c;if(c>0&&o.fullPrepaid)d.fullPrepaid=false}
+      if(o.dueOnDelivery!=null)d.dueOnDelivery=Math.max(0,Number(o.dueOnDelivery)+m.d);
+      d.total=m.total}
+    if(m.dI&&o.subtotal!=null)d.subtotal=Number(o.subtotal)+m.dI;
+    const changed=Object.keys(d).length>0;
+    Object.assign(d,this._wfTrack(o,changed?'অর্ডার যাচাই সম্পন্ন হয়েছে (তথ্য হালনাগাদ করা হয়েছে)।':'অর্ডার যাচাই সম্পন্ন হয়েছে।'),{verifiedAt:Date.now(),verifiedBy:(this.staff&&this.staff.name)||'admin'});
+    if(changed)d.editedAt=Date.now();
+    await this._wfSave(o,d,'ভেরিফাই হয়েছে, পেন্ডিং সেকশনে গেছে ✅')},
+  prepOpen(o){this._wfStart('prep',o,{text:'আপনার পণ্য বুকিং দেওয়া ও প্রস্তুত করা হয়েছে।'})},
+  async prepSave(){const o=this._wfOrder();if(!o||this.wf.busy)return;this.wf.busy=true;const note=String(this.wf.text||'').trim().slice(0,300);
+    try{await this.updateOrderStatus(o.fbKey,'প্রসেসিং',{note});this.wf.m=''}finally{this.wf.busy=false}},
+  updOpen(o){this._wfStart('upd',o,{})},
+  async updSave(){const o=this._wfOrder(),t=String(this.wf.text||'').trim().slice(0,300);if(!o||this.wf.busy)return;if(!t)return this.showToast('আপডেট লিখুন','error');
+    await this._wfSave(o,this._wfTrack(o,t),'ইউজার সাইটে আপডেট পাঠানো হয়েছে ✅')},
   // অর্ডার প্রসেসিং ট্যাব
-  opStatuses:['পেন্ডিং','প্রসেসিং','পাঠানো হচ্ছে'],
+  opStatuses:['প্রসেসিং','পাঠানো হচ্ছে'],
   opCount(st){return (this.fbOrders||[]).filter(o=>o&&o.status===st).length},
   get opOrders(){
     const q=String(this.op.q||'').trim().toLowerCase();
