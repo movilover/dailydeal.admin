@@ -990,39 +990,104 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
 .wf-chips{display:flex;flex-wrap:wrap;gap:6px}.wf-chips button{font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:99px;border:1px solid var(--border);background:var(--bg2);color:var(--fg);cursor:pointer}
 .wf-chips button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .wf-it{border:1px solid var(--border);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.wf-tone{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.wf-tone button{display:flex;align-items:center;gap:6px;text-align:left;font-size:12px;font-weight:700;padding:9px 10px;border-radius:12px;border:1.5px solid var(--border);background:var(--bg2);color:var(--fg);cursor:pointer;line-height:1.3}
+.wf-tone button.ok{border-color:#86EFAC}.wf-tone button.warn{border-color:#FCD34D}.wf-tone button.bad{border-color:#FCA5A5}
+.wf-tone button.on.ok{background:#16A34A;color:#fff;border-color:#16A34A}.wf-tone button.on.warn{background:#D97706;color:#fff;border-color:#D97706}.wf-tone button.on.bad{background:#DC2626;color:#fff;border-color:#DC2626}
+.wf-hist{display:flex;flex-direction:column;gap:5px;max-height:120px;overflow-y:auto}
+.wf-hist p{font-size:11px;font-weight:600;color:var(--fg2);background:var(--bg2);border-radius:9px;padding:5px 9px;overflow-wrap:anywhere}
+.wf-full{align-items:stretch!important;background:var(--bg2)!important}
+.wf-full .wf-box{max-width:none;height:100vh;height:100dvh;max-height:none;border-radius:0;padding:0;gap:0;background:var(--bg2)}
+.wf-vhd{position:sticky;top:0;z-index:6;background:var(--card);border-bottom:1px solid var(--border);padding:calc(12px + env(safe-area-inset-top,0px)) 16px 10px}
+.wf-addr{display:flex;gap:6px;align-items:flex-start;margin-top:6px;font-size:11.5px;font-weight:700;color:var(--fg2);line-height:1.45;overflow-wrap:anywhere}
+.wf-addr i{color:var(--accent);margin-top:2px}
+.wf-vbody{padding:14px 16px 20px;display:flex;flex-direction:column;gap:12px;width:100%;max-width:720px;margin:0 auto}
+.wf-sec{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:9px}
+.wf-sec h4{font-size:12px;font-weight:800;color:var(--fg);margin:0}
+.wf-edbtn{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;padding:8px 14px;border-radius:99px;border:1.5px solid var(--accent);color:var(--accent);background:var(--accentL,transparent);cursor:pointer}
+.wf-edbtn.on{background:var(--accent);color:#fff}
+.wf-lock .dd-input:disabled{opacity:1;background:transparent;border-style:dashed;color:var(--fg);-webkit-text-fill-color:var(--fg);cursor:default}
+.wf-chg{font-size:11.5px;font-weight:700;color:#92400E;background:#FEF3C7;border:1px solid #FCD34D;border-radius:12px;padding:8px 10px;line-height:1.6}
+.wf-vft{position:sticky;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--border);padding:12px 16px calc(52px + env(safe-area-inset-bottom,0px))}
+.wf-vft>*{max-width:720px;margin:0 auto}
+.od-ov{padding:0!important;align-items:stretch!important;background:var(--bg2)!important;backdrop-filter:none!important}
+.od-ov .od-m{max-width:none!important;width:100%!important;height:100vh;height:100dvh;max-height:none!important;border-radius:0!important;padding:0!important;box-shadow:none!important;animation:none!important;overflow-y:auto;background:var(--bg2)}
+.od-hd{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;background:var(--card);border-bottom:1px solid var(--border)}
+.od-bd{padding:14px 16px calc(90px + env(safe-area-inset-bottom,0px));max-width:760px;margin:0 auto;width:100%}
+.od-stat{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.od-stat button{padding:10px 8px!important;border-radius:12px!important;font-size:12.5px!important;text-align:center;justify-content:center}
+.od-calls p{font-size:11.5px;font-weight:600;color:var(--fg2);background:var(--bg2);border-radius:10px;padding:6px 10px;margin-top:5px;overflow-wrap:anywhere}
 </style>
 <template x-if="wf.m">
-<div class="wf-ov" @click.self="wf.m=''">
+<div class="wf-ov" :class="wf.m==='ver'?'wf-full':''" @click.self="wf.m==='ver'||(wf.m='')">
   <div class="wf-box">
-    <div class="flex items-center justify-between gap-2">
+    <div class="flex items-center justify-between gap-2" x-show="wf.m!=='ver'">
       <p class="font-bold text-sm" style="color:var(--fg)" x-text="({call:'কলের নোট',ver:'অর্ডার এডিট ও ভেরিফাই',prep:'পণ্য প্রস্তুত',upd:'অর্ডারের আপডেট'}[wf.m])+' · #'+((_wfOrder()||{}).id||'')"></p>
       <button type="button" class="btn-ghost text-xs" @click="wf.m=''">বন্ধ</button>
     </div>
     <template x-if="wf.m==='call'">
-      <div class="space-y-2">
-        <div class="wf-chips"><template x-for="r in ['কথা হয়েছে','কল ধরেননি','ফোন বন্ধ','পরে কল করতে বলেছেন']" :key="r"><button type="button" :class="wf.result===r?'on':''" @click="wf.result=r" x-text="r"></button></template></div>
+      <div class="space-y-3">
+        <div x-show="_wfList((_wfOrder()||{}).callLog).length>0">
+          <p class="text-[11px] font-bold mb-1" style="color:var(--fg3)">আগের কল</p>
+          <div class="wf-hist"><template x-for="(c,i) in [..._wfList((_wfOrder()||{}).callLog)].reverse().slice(0,4)" :key="'ch'+i"><p x-text="'📞 '+c.result+(c.note?' — '+c.note:'')+' · '+_wfTime(c.t)"></p></template></div>
+        </div>
+        <p class="text-[11px] font-bold" style="color:var(--fg3)">কলের ফলাফল বেছে নিন</p>
+        <div class="wf-tone"><template x-for="c in callOpts" :key="c.r"><button type="button" :class="c.tone+(wf.result===c.r?' on':'')" @click="callPick(c)"><span x-text="c.ic"></span><span x-text="c.r"></span></button></template></div>
+        <div>
+          <p class="text-[11px] font-bold mb-1" style="color:var(--fg3)">দ্রুত নোট</p>
+          <div class="wf-chips"><template x-for="q in ['সাইজ বদলাতে চান','কালার বদলাতে চান','ঠিকানা বদলাতে চান','আবার কল করতে হবে','৩ বার কল করা হয়েছে','অন্য নাম্বার দিয়েছেন']" :key="q"><button type="button" @click="wf.text=(wf.text?wf.text.replace(/[\s,।]+$/,'')+', ':'')+q" x-text="q"></button></template></div>
+        </div>
         <label>নোট (শুধু অ্যাডমিন দেখবে)<textarea class="dd-input" rows="2" x-model="wf.text" placeholder="যেমন: সাইজ XL চেয়েছেন"></textarea></label>
-        <label class="flex items-center gap-2"><input type="checkbox" x-model="wf.show"/> কলের ফলাফল ইউজার সাইটেও দেখান</label>
+        <label class="flex items-center gap-2"><input type="checkbox" x-model="wf.show"/> কলের ফলাফল রিসেলারের সাইটে (ইউজার সাইটে) দেখান</label>
+        <label x-show="wf.show">রিসেলার যা দেখবে (চাইলে বদলাতে পারেন)<textarea class="dd-input" rows="2" x-model="wf.pub"></textarea></label>
         <button type="button" class="btn-primary w-full" style="justify-content:center" :disabled="wf.busy" @click="callSave()">নোট সেভ করুন</button>
       </div>
     </template>
     <template x-if="wf.m==='ver'&&wf.f">
-      <div class="space-y-2">
-        <p class="wf-log" x-show="!lastCall(_wfOrder()||{})">⚠️ এই অর্ডারে এখনো কোনো কল নোট নেই।</p>
-        <p class="wf-log" x-show="lastCall(_wfOrder()||{})" x-text="lastCall(_wfOrder()||{})"></p>
-        <div class="wf-2"><label>গ্রাহকের নাম<input class="dd-input" x-model="wf.f.customerName"/></label><label>মোবাইল<input class="dd-input" x-model="wf.f.phone" inputmode="tel"/></label></div>
-        <div class="wf-2"><label>জেলা<input class="dd-input" x-model="wf.f.district"/></label><label>বিভাগ<input class="dd-input" x-model="wf.f.division"/></label></div>
-        <label>ঠিকানা<textarea class="dd-input" rows="2" x-model="wf.f.address"></textarea></label>
-        <template x-for="(it,i) in wf.f.items" :key="it._i">
-          <div class="wf-it">
-            <div class="flex items-center gap-2"><img :src="it.img" alt="" style="width:40px;height:40px;border-radius:8px;object-fit:cover"/><p class="flex-1 text-xs font-bold" style="color:var(--fg)" x-text="it.name"></p><button type="button" class="btn-ghost text-xs" style="color:#DC2626" x-show="wf.f.items.length>1" @click="wf.f.items.splice(i,1)">বাদ দিন</button></div>
-            <div class="wf-2"><label>সাইজ<input class="dd-input" x-model="it.size"/></label><label>কালার<input class="dd-input" x-model="it.color"/></label></div>
-            <div class="wf-2"><label>পরিমাণ<input class="dd-input" type="number" min="1" x-model.number="it.qty"/></label><label>প্রতি পিস বিক্রয়মূল্য<input class="dd-input" type="number" min="0" x-model.number="it.price"/></label></div>
+      <div style="display:flex;flex-direction:column;min-height:100%;flex:1">
+        <div class="wf-vhd">
+          <div class="flex items-start justify-between gap-2">
+            <p class="font-bold text-sm" style="color:var(--fg)" x-text="'অর্ডার এডিট ও ভেরিফাই · #'+((_wfOrder()||{}).id||'')"></p>
+            <button type="button" class="btn-ghost text-xs" @click="wf.m=''">বন্ধ</button>
           </div>
-        </template>
-        <label>ডেলিভারি চার্জ<input class="dd-input" type="number" min="0" x-model.number="wf.f.shipping" :disabled="ordChargePending(_wfOrder()||{})"/></label>
-        <p class="font-bold text-sm" style="color:var(--accent)" x-text="'সর্বমোট ৳'+wfTotal().toLocaleString()"></p>
-        <button type="button" class="btn-primary w-full" style="justify-content:center" :disabled="wf.busy" @click="verSave()"><i class="fa-solid fa-shield-halved mr-1"></i> সেভ করে ভেরিফাই করুন</button>
+          <p class="wf-addr"><i class="fa-solid fa-location-dot"></i><span x-text="[(_wfOrder()||{}).customerName,(_wfOrder()||{}).phone,[(_wfOrder()||{}).address,(_wfOrder()||{}).district,(_wfOrder()||{}).division].filter(Boolean).join(', ')].filter(Boolean).join(' · ')"></span></p>
+        </div>
+        <div class="wf-vbody" style="flex:1">
+          <div class="wf-sec">
+            <h4>📞 কলের অবস্থা</h4>
+            <p class="wf-log" x-show="!lastCall(_wfOrder()||{})">⚠️ এই অর্ডারে এখনো কোনো কল নোট নেই।</p>
+            <div class="wf-hist" x-show="lastCall(_wfOrder()||{})"><template x-for="(c,i) in [..._wfList((_wfOrder()||{}).callLog)].reverse().slice(0,4)" :key="'vc'+i"><p x-text="'📞 '+c.result+(c.note?' — '+c.note:'')+' · '+_wfTime(c.t)"></p></template></div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" class="wf-edbtn" :class="wf.edit?'on':''" @click="wf.edit=!wf.edit"><i class="fa-solid" :class="wf.edit?'fa-lock-open':'fa-pen'"></i> <span x-text="wf.edit?'এডিট চালু আছে':'এডিট করুন'"></span></button>
+            <p class="text-[11px] font-semibold" style="color:var(--fg3)" x-show="!wf.edit">সাইজ/তথ্য বদলাতে "এডিট করুন" চাপুন</p>
+          </div>
+          <div class="wf-sec" :class="wf.edit?'':'wf-lock'">
+            <h4>👤 কাস্টমারের তথ্য</h4>
+            <div class="wf-2"><label>গ্রাহকের নাম<input class="dd-input" x-model="wf.f.customerName" :disabled="!wf.edit"/></label><label>মোবাইল<input class="dd-input" x-model="wf.f.phone" inputmode="tel" :disabled="!wf.edit"/></label></div>
+            <div class="wf-2"><label>জেলা<input class="dd-input" x-model="wf.f.district" :disabled="!wf.edit"/></label><label>বিভাগ<input class="dd-input" x-model="wf.f.division" :disabled="!wf.edit"/></label></div>
+            <label>ঠিকানা<textarea class="dd-input" rows="3" x-model="wf.f.address" :disabled="!wf.edit"></textarea></label>
+          </div>
+          <template x-for="(it,i) in wf.f.items" :key="it._i">
+            <div class="wf-sec" :class="wf.edit?'':'wf-lock'">
+              <div class="flex items-center gap-2"><img :src="it.img" alt="" style="width:48px;height:48px;border-radius:10px;object-fit:cover"/><p class="flex-1 text-xs font-bold" style="color:var(--fg)" x-text="it.name"></p><button type="button" class="btn-ghost text-xs" style="color:#DC2626" x-show="wf.edit&&wf.f.items.length>1" @click="wf.f.items.splice(i,1)">বাদ দিন</button></div>
+              <div class="wf-2"><label>সাইজ<input class="dd-input" x-model="it.size" :disabled="!wf.edit"/></label><label>কালার<input class="dd-input" x-model="it.color" :disabled="!wf.edit"/></label></div>
+              <div class="wf-2"><label>পরিমাণ<input class="dd-input" type="number" min="1" x-model.number="it.qty" :disabled="!wf.edit"/></label><label>প্রতি পিস বিক্রয়মূল্য<input class="dd-input" type="number" min="0" x-model.number="it.price" :disabled="!wf.edit"/></label></div>
+            </div>
+          </template>
+          <div class="wf-sec" :class="wf.edit?'':'wf-lock'">
+            <label>ডেলিভারি চার্জ<input class="dd-input" type="number" min="0" x-model.number="wf.f.shipping" :disabled="!wf.edit||ordChargePending(_wfOrder()||{})"/></label>
+            <p class="font-bold text-sm" style="color:var(--accent)" x-text="'সর্বমোট ৳'+wfTotal().toLocaleString()"></p>
+          </div>
+          <div class="wf-sec">
+            <h4>📝 রিসেলারের জন্য নোট</h4>
+            <div class="wf-chg" x-show="verChanges().length>0"><b>কাস্টমারের অনুরোধে পরিবর্তন — রিসেলার দেখবে:</b><template x-for="(c,i) in verChanges()" :key="'vg'+i"><div x-text="'• '+c"></div></template></div>
+            <label>অতিরিক্ত নোট (ঐচ্ছিক, ইউজার সাইটে দেখা যাবে)<textarea class="dd-input" rows="2" maxlength="300" x-model="wf.vnote" placeholder="যেমন: কাস্টমার সাইজ L এর বদলে XL চেয়েছেন"></textarea></label>
+          </div>
+        </div>
+        <div class="wf-vft">
+          <button type="button" class="btn-primary w-full" style="justify-content:center" :disabled="wf.busy" @click="verSave()"><i class="fa-solid fa-shield-halved mr-1"></i> <span x-text="(verChanges().length||(wf.vnote||'').trim())?'সেভ করে ভেরিফাই করুন':'ভেরিফাই করুন'"></span></button>
+        </div>
       </div>
     </template>
     <template x-if="wf.m==='prep'">
@@ -1041,14 +1106,14 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
   </div>
 </div>
 </template>
-<div x-show="orderDetailOpen" x-cloak class="modal-overlay" style="z-index:300">
+<div x-show="orderDetailOpen" x-cloak class="modal-overlay od-ov" style="z-index:300">
   <div class="modal-body p-6 w-full max-w-md od-m" x-show="viewOrder">
-    <div class="flex items-center justify-between mb-4">
+    <div class="od-hd">
       <div><p class="font-display text-xl" style="color:var(--fg)">অর্ডার বিবরণ</p><span class="text-xs font-bold px-2 py-0.5 rounded-full inline-block mt-1" :style="viewOrder?ordKindStyle(viewOrder):''" x-text="viewOrder?ordKindText(viewOrder):''"></span></div>
       <button @click="orderDetailOpen=false" class="btn-ghost w-8 h-8 p-0 flex items-center justify-center rounded-xl"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <template x-if="viewOrder">
-      <div class="space-y-4">
+      <div class="space-y-4 od-bd">
         <div class="dd-card-sm p-3" style="border:1.5px solid var(--accent);background:var(--accentL)">
           <div class="flex items-center justify-between mb-2"><p class="dd-label" style="margin:0"><i class="fa-solid fa-id-card"></i> কাস্টমার ডিটেইলস</p>
             <button @click="copyTxt(orderCopyText(viewOrder))" class="text-xs font-bold px-3 py-1.5 rounded-xl inline-flex items-center gap-1.5" style="background:var(--accent);color:#fff;border:none;cursor:pointer"><i class="fa-regular fa-copy"></i> কপি</button></div>
@@ -1071,6 +1136,11 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
   <p x-show="viewOrder.intlDest"><b>বিদেশ:</b> <span x-text="(viewOrder.intlDest&&viewOrder.intlDest.countryName)+' · '+(viewOrder.intlDest&&viewOrder.intlDest.city)+' · প্রাপক '+(viewOrder.intlDest&&viewOrder.intlDest.name)+' '+(viewOrder.intlDest&&viewOrder.intlDest.phone)"></span></p>
             <p><b>পেমেন্ট:</b> <span x-text="(viewOrder.payMethod||'')+(viewOrder.payType==='cod'?' — ডেলিভারিতে ৳'+Number(viewOrder.dueOnDelivery!==undefined?viewOrder.dueOnDelivery:(viewOrder.total||0)).toLocaleString():'')"></span></p>
           </div>
+        </div>
+        <div class="dd-card-sm p-3 od-calls" x-show="_wfList(viewOrder.callLog).length>0||viewOrder.editNote">
+          <p class="dd-label"><i class="fa-solid fa-phone-volume od-i"></i>কল ইতিহাস ও পরিবর্তন</p>
+          <template x-for="(c,i) in [..._wfList(viewOrder.callLog)].reverse()" :key="'oc'+i"><p x-text="'📞 '+c.result+(c.note?' — '+c.note:'')+' · '+_wfTime(c.t)"></p></template>
+          <p x-show="viewOrder.editNote" x-text="'✏️ '+viewOrder.editNote" style="background:#FEF3C7;color:#92400E"></p>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div class="dd-card-sm p-3"><p class="dd-label"><i class="fa-solid fa-hashtag od-i"></i>অর্ডার আইডি</p><p class="font-mono font-bold text-sm" style="color:var(--fg)" x-text="'#'+(viewOrder.id||'')"></p><p class="text-xs font-bold mt-1" style="color:#0F8F7A" x-show="viewOrder.linkOrder"><i class="fa-solid fa-link"></i> রিসেলার লিংক অর্ডার<span x-show="viewOrder.resellerShopName" x-text="' — '+viewOrder.resellerShopName"></span><span x-show="viewOrder.deliveryAdvanceVerified" style="color:#047857"> · ডেলিভারি অগ্রিম রিসেলার যাচাই করেছে ✅</span></p></div>
@@ -1104,7 +1174,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
         </div>
         <div class="dd-card-sm p-3 space-y-3">
           <p class="dd-label"><i class="fa-solid fa-truck-fast mr-1" style="color:var(--accent)"></i>কুরিয়ার ও ট্র্যাকিং</p>
-          <div class="flex flex-wrap gap-1.5"><template x-for="s in ['প্রসেসিং','পাঠানো হচ্ছে','ডেলিভার্ড','রিটার্ন']" :key="s"><button type="button" @click="updateOrderStatus(viewOrder.fbKey,s)" class="px-3 py-1.5 rounded-full text-xs font-bold" :style="viewOrder.status===s?'background:var(--accent);color:#fff;border:none':'background:var(--bg2);color:var(--fg2);border:none'" x-text="s"></button></template></div>
+          <div class="od-stat"><template x-for="s in ['প্রসেসিং','পাঠানো হচ্ছে','ডেলিভার্ড','রিটার্ন']" :key="s"><button type="button" @click="updateOrderStatus(viewOrder.fbKey,s)" class="px-3 py-1.5 rounded-full text-xs font-bold" :style="viewOrder.status===s?'background:var(--accent);color:#fff;border:none':'background:var(--bg2);color:var(--fg2);border:none'" x-text="s"></button></template></div>
           <div class="grid grid-cols-2 gap-2">
             <select class="dd-input" :value="viewOrder.courier||''" @change="trkSet('courier',$event.target.value)"><option value="">কুরিয়ার বেছে নিন</option><option>ShopBase BD</option><option>Steadfast</option><option>Pathao</option><option>RedX</option><option>Paperfly</option><option>অন্য</option></select>
             <input class="dd-input" :value="viewOrder.trackId||''" @change="trkSet('trackId',$event.target.value.trim())" placeholder="ট্র্যাকিং/পার্সেল ID"/>
@@ -7528,17 +7598,44 @@ async applyAdjust(){
   _wfStart(m,o,extra){this.wf={m,key:o.fbKey,busy:false,f:null,text:'',result:'',show:true,...extra}},
   _wfTrack(o,text){const now=Date.now();return{trackLog:[...this._wfList(o.trackLog),{t:now,text}].slice(-40),trackNote:text,trackUpdatedAt:now}},
   async _wfSave(o,d,msg){this.wf.busy=true;try{await window.$db.updateOrder(o.fbKey,d);Object.assign(o,d);this.wf.m='';this.showToast(msg,'success')}catch(e){console.warn('wf',e);this.showToast('সেভ হয়নি, আবার চেষ্টা করুন','error')}finally{this.wf.busy=false}},
-  callOpen(o){this._wfStart('call',o,{result:'কথা হয়েছে',show:o.status!=='পেন্ডিং'?false:true})},
+  callOpts:[
+    {r:'কথা হয়েছে — নেবেন',ic:'✅',tone:'ok',pub:'কাস্টমারের সাথে কথা হয়েছে, কাস্টমার পণ্যটি নিতে চান।'},
+    {r:'অর্ডার কনফার্ম',ic:'👍',tone:'ok',pub:'কাস্টমার অর্ডারটি কনফার্ম করেছেন।'},
+    {r:'সাইজ/তথ্য বদলাতে চান',ic:'✏️',tone:'warn',pub:'কাস্টমার সাইজ/কালার/ঠিকানা কিছু তথ্য পরিবর্তন করতে চেয়েছেন — যাচাইয়ের সময় হালনাগাদ করা হবে।'},
+    {r:'কল ধরেননি',ic:'📵',tone:'warn',pub:'কাস্টমার কল ধরছেন না — আবার চেষ্টা করা হবে।'},
+    {r:'ফোন বন্ধ',ic:'📴',tone:'warn',pub:'কাস্টমারের ফোন বন্ধ পাওয়া গেছে — আবার চেষ্টা করা হবে।'},
+    {r:'ফোন ব্যস্ত',ic:'📞',tone:'warn',pub:'কাস্টমারের ফোন ব্যস্ত পাওয়া গেছে — আবার চেষ্টা করা হবে।'},
+    {r:'পরে কল করতে বলেছেন',ic:'⏰',tone:'warn',pub:'কাস্টমার পরে কল করতে বলেছেন।'},
+    {r:'দাম/চার্জে আপত্তি',ic:'💰',tone:'warn',pub:'কাস্টমার দাম বা ডেলিভারি চার্জ নিয়ে আপত্তি জানিয়েছেন।'},
+    {r:'নাম্বার ভুল',ic:'⚠️',tone:'bad',pub:'কাস্টমারের ফোন নাম্বার সঠিক নয় — সঠিক নাম্বার দিয়ে জানান।'},
+    {r:'নেবেন না',ic:'❌',tone:'bad',pub:'কাস্টমার পণ্যটি নিতে চাননি।'},
+    {r:'অর্ডার করেননি বলছেন',ic:'🚫',tone:'bad',pub:'কাস্টমার বলেছেন তিনি এই অর্ডারটি করেননি।'}
+  ],
+  callPick(c){this.wf.result=c.r;this.wf.pub=c.pub},
+  callOpen(o){const c=this.callOpts[0];this._wfStart('call',o,{result:c.r,pub:c.pub,show:true})},
   async callSave(){const o=this._wfOrder();if(!o||this.wf.busy)return;
+    const opt=this.callOpts.find(x=>x.r===this.wf.result)||{r:this.wf.result,tone:'warn',pub:''};
     const e={t:Date.now(),result:this.wf.result,note:String(this.wf.text||'').trim().slice(0,300),by:(this.staff&&this.staff.name)||'admin'};
-    const pub={'কথা হয়েছে':'কাস্টমারের সাথে কথা হয়েছে।','কল ধরেননি':'কাস্টমার কল ধরছেন না — আবার চেষ্টা করা হবে।','ফোন বন্ধ':'কাস্টমারের ফোন বন্ধ পাওয়া গেছে — আবার চেষ্টা করা হবে।','পরে কল করতে বলেছেন':'কাস্টমার পরে কল করতে বলেছেন।'}[e.result];
-    await this._wfSave(o,{callLog:[...this._wfList(o.callLog),e].slice(-20),...(this.wf.show?this._wfTrack(o,pub):{})},'কলের নোট সেভ হয়েছে ✅')},
-  verOpen(o){this._wfStart('ver',o,{f:{customerName:o.customerName||'',phone:o.phone||'',address:o.address||'',district:o.district||'',division:o.division||'',shipping:Number(o.shipping)||0,
+    const pub=String(this.wf.pub||'').trim().slice(0,300)||opt.pub||'কাস্টমারের সাথে কলে যোগাযোগের চেষ্টা করা হয়েছে।';
+    const extra=this.wf.show?{callStatus:opt.r,callTone:opt.tone||'warn',callPub:pub,callAt:e.t,callPubLog:[...this._wfList(o.callPubLog),{t:e.t,status:opt.r,tone:opt.tone||'warn',text:pub}].slice(-20),...this._wfTrack(o,pub)}:{};
+    await this._wfSave(o,{callLog:[...this._wfList(o.callLog),e].slice(-20),...extra},'কলের নোট সেভ হয়েছে ✅')},
+  verOpen(o){this._wfStart('ver',o,{edit:false,vnote:'',f:{customerName:o.customerName||'',phone:o.phone||'',address:o.address||'',district:o.district||'',division:o.division||'',shipping:Number(o.shipping)||0,
     items:this.ordItems(o).map((it,i)=>({_i:i,name:it.name||'',img:it.variantImg||(it.images&&it.images[0])||it.img||'',size:it.size||'',color:it.color||'',qty:Number(it.qty)||1,price:Number(it.resellerSellPrice||it.price)||0}))}})},
   _wfMoney(o){const f=this.wf.f,raw=this.ordItems(o),sum=l=>l.reduce((s,x)=>s+x[0]*x[1],0);
     const dI=sum(f.items.map(x=>[Number(x.price)||0,Number(x.qty)||0]))-sum(raw.map(x=>[Number(x.resellerSellPrice||x.price)||0,Number(x.qty)||1]));
     const dS=this.ordChargePending(o)?0:(Number(f.shipping)||0)-(Number(o.shipping)||0);
     return{dI,dS,d:dI+dS,total:(Number(o.total)||0)+dI+dS}},
+  verChanges(){const o=this._wfOrder(),f=this.wf.f;if(!o||!f)return[];const raw=this.ordItems(o),out=[],S=v=>String(v==null?'':v).trim();
+    f.items.forEach(x=>{const r=raw[x._i]||{},ch=[];
+      if(S(r.size)!==S(x.size))ch.push('সাইজ '+(S(r.size)||'—')+' → '+(S(x.size)||'—'));
+      if(S(r.color)!==S(x.color))ch.push('কালার '+(S(r.color)||'—')+' → '+(S(x.color)||'—'));
+      if((Number(x.qty)||0)!==(Number(r.qty)||1))ch.push('পরিমাণ '+(Number(r.qty)||1)+' → '+(Number(x.qty)||0));
+      const op=Number(r.resellerSellPrice||r.price)||0;if((Number(x.price)||0)!==op)ch.push('বিক্রয়মূল্য ৳'+op+' → ৳'+(Number(x.price)||0));
+      if(ch.length)out.push((r.name||'পণ্য')+': '+ch.join(', '))});
+    raw.forEach((r,i)=>{if(!f.items.some(x=>x._i===i))out.push((r.name||'পণ্য')+': অর্ডার থেকে বাদ দেওয়া হয়েছে')});
+    [['customerName','কাস্টমারের নাম'],['phone','মোবাইল নাম্বার'],['district','জেলা'],['division','বিভাগ'],['address','ঠিকানা']].forEach(([k,l])=>{if(S(f[k])!==S(o[k]))out.push(l+' পরিবর্তন করা হয়েছে')});
+    if(!this.ordChargePending(o)&&(Number(f.shipping)||0)!==(Number(o.shipping)||0))out.push('ডেলিভারি চার্জ ৳'+(Number(o.shipping)||0)+' → ৳'+(Number(f.shipping)||0));
+    return out},
   wfTotal(){const o=this._wfOrder();return o&&this.wf.f?this._wfMoney(o).total:0},
   async verSave(){const o=this._wfOrder(),f=this.wf.f;if(!o||!f||this.wf.busy)return;
     const bad=m=>this.showToast(m,'error');
@@ -7551,7 +7648,13 @@ async applyAdjust(){
     if(!(Number(f.shipping)>=0))return bad('ডেলিভারি চার্জ ঠিক নেই');
     const items=f.items.map(x=>{const it={...raw[x._i],qty:Number(x.qty)};
       if(x.size.trim()||it.size!==undefined)it.size=x.size.trim();if(x.color.trim()||it.color!==undefined)it.color=x.color.trim();
-      if(Number(x.price)!==Number(it.resellerSellPrice||it.price)){if(res||it.resellerSellPrice)it.resellerSellPrice=Number(x.price);else it.price=Number(x.price)}return it});
+      if(Number(x.price)!==Number(it.resellerSellPrice||it.price)){if(res||it.resellerSellPrice)it.resellerSellPrice=Number(x.price);else it.price=Number(x.price)}
+      {const r0=raw[x._i]||{},S=v=>String(v==null?'':v).trim(),ch=[];
+        if(S(r0.size)!==S(it.size))ch.push('সাইজ '+(S(r0.size)||'—')+' → '+(S(it.size)||'—'));
+        if(S(r0.color)!==S(it.color))ch.push('কালার '+(S(r0.color)||'—')+' → '+(S(it.color)||'—'));
+        if((Number(r0.qty)||1)!==Number(it.qty))ch.push('পরিমাণ '+(Number(r0.qty)||1)+' → '+it.qty);
+        if(ch.length){it.editNote=ch.join(', ')+' (কাস্টমারের অনুরোধে)';it.editNoteAt=Date.now()}}
+      return it});
     const d={},m=this._wfMoney(o);
     ['customerName','phone','address','district','division'].forEach(k=>{const v=f[k].trim();if(v!==String(o[k]||''))d[k]=v});
     if(JSON.stringify(items)!==JSON.stringify(raw))d.items=items;
@@ -7561,8 +7664,12 @@ async applyAdjust(){
       if(o.dueOnDelivery!=null)d.dueOnDelivery=Math.max(0,Number(o.dueOnDelivery)+m.d);
       d.total=m.total}
     if(m.dI&&o.subtotal!=null)d.subtotal=Number(o.subtotal)+m.dI;
+    const chg=this.verChanges(),vn=String(this.wf.vnote||'').trim().slice(0,300);
+    if(chg.length||vn){const now=Date.now();
+      d.editNote=(chg.length?'কাস্টমারের অনুরোধে পরিবর্তন — '+chg.join('; ')+'।':'')+(vn?(chg.length?' ':'')+'নোট: '+vn:'');d.editNoteAt=now;
+      d.editLog=[...this._wfList(o.editLog),{t:now,changes:chg,note:vn,by:(this.staff&&this.staff.name)||'admin'}].slice(-20)}
     const changed=Object.keys(d).length>0;
-    Object.assign(d,this._wfTrack(o,changed?'অর্ডার যাচাই সম্পন্ন হয়েছে (তথ্য হালনাগাদ করা হয়েছে)।':'অর্ডার যাচাই সম্পন্ন হয়েছে।'),{verifiedAt:Date.now(),verifiedBy:(this.staff&&this.staff.name)||'admin'});
+    Object.assign(d,this._wfTrack(o,d.editNote?'অর্ডার যাচাই সম্পন্ন হয়েছে। '+d.editNote:(changed?'অর্ডার যাচাই সম্পন্ন হয়েছে (তথ্য হালনাগাদ করা হয়েছে)।':'অর্ডার যাচাই সম্পন্ন হয়েছে।')),{verifiedAt:Date.now(),verifiedBy:(this.staff&&this.staff.name)||'admin'});
     if(changed)d.editedAt=Date.now();
     await this._wfSave(o,d,'ভেরিফাই হয়েছে, পেন্ডিং সেকশনে গেছে ✅')},
   prepOpen(o){this._wfStart('prep',o,{text:'আপনার পণ্য বুকিং দেওয়া ও প্রস্তুত করা হয়েছে।'})},
