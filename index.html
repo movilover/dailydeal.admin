@@ -2214,6 +2214,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
     <p class="text-xs mb-3" style="color:var(--fg3)">প্রাপক: <span class="font-bold" style="color:var(--fg)" x-text="msgModal.resellerName"></span></p><p class="text-xs mb-3" style="color:var(--fg3)">বর্তমান ওয়ালেট: <span class="font-bold font-mono" style="color:#15803D" x-text="'৳'+msgBalNow().toLocaleString()"></span></p>
     <textarea class="dd-input resize-none" rows="4" x-model="msgModal.text" placeholder="মেসেজ লিখুন... (টাকা দিলে এখানে কারণ লিখুন)"></textarea>
     <div class="mt-3"><label class="dd-label">টাকা যোগ করবেন? (ঐচ্ছিক — প্লাস সহ লিখুন, যেমন +500)</label><input class="dd-input" x-model="msgModal.amount" inputmode="decimal" placeholder="খালি রাখলে শুধু মেসেজ যাবে"/><p class="text-xs mt-1" style="color:var(--fg3)">পরিমাণ দিলে রিসেলারের ওয়ালেটে এখনই যোগ হবে, আর মেসেজ বক্সে 🎁 বোনাস হিসেবে কারণসহ দেখাবে।</p><p class="text-xs mt-1" style="color:var(--fg3)">বিয়োগ করতে সংখ্যা লিখে নিচের «বিয়োগ করুন» চাপুন — মেসেজ বক্সের লেখাটাই কারণ হিসেবে সংরক্ষিত হবে।</p></div>
+    <p x-show="msgModal.err" x-cloak class="text-xs mt-3 font-bold" style="color:#DC2626" x-text="msgModal.err"></p>
     <div class="flex gap-3 mt-4">
       <button @click="sendResellerMessage()" class="btn-primary flex-1" style="justify-content:center"><i class="fa-solid fa-paper-plane mr-1"></i>পাঠান</button><button @click="resellerDebit()" :disabled="msgModal.busy" class="btn-ghost" style="color:#DC2626;border-color:#FCA5A5"><i class="fa-solid fa-minus mr-1"></i>বিয়োগ করুন</button>
       <button @click="closeMsgModal()" class="btn-ghost">বাতিল</button>
@@ -6760,7 +6761,7 @@ function Admin(){return{
       {id:'cj',name:'CJdropshipping',icon:'📦',type:'International Dropshipping',intl:true,base:'https://developers.cjdropshipping.com/api2.0/v1'},]},
 vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeePct:0,resellerMarginPct:0,status:'active'}},
   resellerSearch:'',resellerStatusF:'সব',withdrawF:'সব',depositF:'সব',ticketF:'সব',ticketReply:{},
-  msgModal:{open:false,resellerPhone:'',resellerName:'',text:'',amount:'',busy:false},pwModal:{open:false,phone:'',name:'',pin:'',show:false,busy:false,done:false,err:''},rpPhone:null,rpPayAcc:{},rpPayErr:'',rpPayMethods:[{v:'bkash',l:'বিকাশ'},{v:'nagad',l:'নগদ'},{v:'rocket',l:'রকেট'},{v:'upay',l:'উপায়'},{v:'bank',l:'ব্যাংক'}],rpPayForm:{open:false,mode:'set',method:'bkash',number:'',holder:'',branch:'',reason:'',ref:'',busy:false,err:''},rpHist:[],rpGen:1,rpQ:'',rpSnap:{r:{},ph:'',tx:[],ords:[],wds:[],wallet:0,due:0,refBal:0,withdrawn:0,orders:0,delivered:0,pending:0,returned:0,soldCount:0,profit:0,commission:0,team:0,refBy:'',joined:null},rpTab:'tx',teamModal:{open:false,phone:'',name:'',gen:1,q:''},tmSync:{busy:false,msg:'',last:0,denied:false},
+  msgModal:{open:false,resellerPhone:'',resellerName:'',text:'',amount:'',busy:false,err:''},pwModal:{open:false,phone:'',name:'',pin:'',show:false,busy:false,done:false,err:''},rpPhone:null,rpPayAcc:{},rpPayErr:'',rpPayMethods:[{v:'bkash',l:'বিকাশ'},{v:'nagad',l:'নগদ'},{v:'rocket',l:'রকেট'},{v:'upay',l:'উপায়'},{v:'bank',l:'ব্যাংক'}],rpPayForm:{open:false,mode:'set',method:'bkash',number:'',holder:'',branch:'',reason:'',ref:'',busy:false,err:''},rpHist:[],rpGen:1,rpQ:'',rpSnap:{r:{},ph:'',tx:[],ords:[],wds:[],wallet:0,due:0,refBal:0,withdrawn:0,orders:0,delivered:0,pending:0,returned:0,soldCount:0,profit:0,commission:0,team:0,refBy:'',joined:null},rpTab:'tx',teamModal:{open:false,phone:'',name:'',gen:1,q:''},tmSync:{busy:false,msg:'',last:0,denied:false},
   totalUsers:0,productCount:0,
 
   prodSearch:'',prodSectionF:'',prodCatF:'',
@@ -10740,17 +10741,20 @@ await window.$db.updateServiceOrder(o.fbKey,{status:'completed',doneAt:Date.now(
   async resolveTicket(t){try{await window.$db.saveSupportTicket({status:'delivered'},t.fbKey);this.showToast('ডেলিভারি কমপ্লিট হয়েছে ✅','success')}catch{this.showToast('ব্যর্থ!','error')}},
   async cancelTicket(t){if(!confirm('টিকেট বাতিল করবেন?'))return;try{await window.$db.saveSupportTicket({status:'cancelled'},t.fbKey);this.showToast('বাতিল হয়েছে','success')}catch{this.showToast('ব্যর্থ!','error')}},
   // ══════════ RESELLER INBOX MESSAGING (NEW) ══════════
-  openMsgModal(r){this.msgModal={open:true,resellerPhone:r.fbKey,resellerName:r.name||r.fbKey,text:'',amount:''}},
+  openMsgModal(r){this.msgModal={open:true,resellerPhone:r.fbKey,resellerName:r.name||r.fbKey,text:'',amount:'',busy:false,err:''}},
   closeMsgModal(){this.msgModal.open=false},
   msgBalNow(){const r=this.fbResellers.find(x=>x.fbKey===this.msgModal.resellerPhone);return Math.max(0,Math.round((Number(r&&r.walletBalance)||0)*100)/100)},
   // ══ অ্যাডমিন বিয়োগ: ওয়ালেটে যতটুকু আছে কাটে, বাকিটা রিসেলারের পাওনা (বকেয়া) — adjSubmit-এর একই নিয়ম ══
   async resellerDebit(){
     const m=this.msgModal;if(m.busy)return;
+    m.err='';
     const phone=m.resellerPhone,name=m.resellerName||phone;
-    const amt=Math.round((Number(String(m.amount||'').trim().replace(/^[+-]/,'').trim())||0)*100)/100;
-    if(!(amt>0&&amt<=1000000))return this.showToast('বিয়োগের সঠিক পরিমাণ দিন (যেমন 500)','error');
+    // বাংলা অঙ্ক, কমা ও ইউনিকোড মাইনাস (−) সহ লেখা পরিমাণও বোঝে (ফোনের কিবোর্ডে সাধারণ ঘটে)
+    const enNum=String(m.amount??'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[−–—]/g,'-').replace(/,/g,'').replace(/^[+-]/,'').trim();
+    const amt=Math.round((Number(enNum)||0)*100)/100;
+    if(!(amt>0&&amt<=1000000)){m.err='বিয়োগের সঠিক পরিমাণ লিখুন (যেমন 600) — «টাকা যোগ করবেন?» ঘরে';return this.showToast(m.err,'error')}
     const note=String(m.text||'').trim();
-    if(note.length<3)return this.showToast('বিয়োগের কারণ লিখুন (কমপক্ষে ৩ অক্ষর) — মেসেজ বক্সে','error');
+    if(note.length<3){m.err='বিয়োগের কারণ লিখুন — মেসেজ বক্সে (কমপক্ষে ৩ অক্ষর)';return this.showToast(m.err,'error')}
     m.busy=true;
     let took=0;
     try{
@@ -10772,8 +10776,9 @@ await window.$db.updateServiceOrder(o.fbKey,{status:'completed',doneAt:Date.now(
       this.showToast('৳'+amt+' বিয়োগ হয়েছে ✅'+(short>0?' · পাওনা ৳'+short+' যোগ হয়েছে':''),'success');
     }catch(e){
       const c=String((e&&(e.code||e.message))||'');
-      if(took>0)this.showToast('আংশিক: ৳'+took+' কাটা হয়েছে, কিন্তু বাকি ধাপ শেষ হয়নি — রিসেলারের হিসাব চেক করুন','error');
-      else this.showToast(/insufficient/.test(c)?'ব্যালেন্স বদলে গেছে — কাটা যায়নি, আবার চেষ্টা করুন':'বিয়োগ ব্যর্থ: '+c,'error');
+      console.error('resellerDebit failed',e);
+      m.err=took>0?'আংশিক: ৳'+took+' কাটা হয়েছে, কিন্তু বাকি ধাপ শেষ হয়নি — রিসেলারের হিসাব চেক করুন':(/insufficient/.test(c)?'ব্যালেন্স বদলে গেছে — কাটা যায়নি, আবার চেষ্টা করুন':'বিয়োগ ব্যর্থ: '+c);
+      this.showToast(m.err,'error');
     }finally{m.busy=false}
   },
   // ══════════ রিসেলারের পাসওয়ার্ড/PIN অ্যাডমিন থেকে সেট ══════════
