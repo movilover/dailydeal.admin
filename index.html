@@ -1137,12 +1137,10 @@ html,body{touch-action:auto!important;overflow-x:clip}
 @media(max-width:768px){.hub-bar{margin:-6px -10px 14px;padding:8px 10px}}
 </style>
 <style id="dd-order-ui">
-.dd-ceo-only #ceo-order-reports>div:first-child{display:none}
 .dd-ceo-only #ceo-order-reports{background:var(--card)!important;border:1px solid var(--border)!important}
 .dd-ceo-only #ceo-order-reports .grid{margin:0}
 .dd-ceo-only #ceo-order-reports [data-k]{background:var(--card)!important;color:var(--fg2)!important;border:1px solid var(--border)!important;box-shadow:none!important}
 .dd-ceo-only #ceo-order-reports [data-k].on{background:#E5EFFF!important;color:#1E40AF!important;border-color:#93C5FD!important}
-.dd-op>div.flex{flex-wrap:nowrap;overflow-x:auto;padding:3px}.dd-op .op-pill{flex:none}
 .dd-op .op-search{flex:1;min-width:0;width:auto}
 .op-src{gap:0}.dd-op .op-src button{border-radius:0;margin-right:-1px}
 .op-src button:first-child{border-radius:10px 0 0 10px}.op-src button:last-child{border-radius:0 10px 10px 0}
@@ -1316,6 +1314,17 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
 .qa-ar{font-size:10px;color:var(--fg3)}
 
 .szp-add{padding:10px;border-radius:13px;border:1px dashed var(--border)}.szp-addr{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.szp-addr .dd-input{flex:1;min-width:90px}</style>
+<style id="dd-op-grid">
+.op-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dd-op .op-grid .op-pill{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:9px 2px;min-width:0;font-size:11px;line-height:1.25;text-align:center}
+.op-grid .op-pill b{font-size:15px}
+.op-tools{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.op-tools .op-src{display:grid;grid-template-columns:repeat(3,1fr)}
+.dd-op .op-tools .op-search{width:100%;flex:1}
+.hub-bar .pill-scroll:has([data-t="ordproc"]){flex-wrap:wrap;overflow:visible}
+.hub-bar:has([data-t="ordproc"]){position:static}
+.hub-bar .pill-scroll:has([data-t="ordproc"]) .hub-tab{flex:1 1 40%;justify-content:center}
+</style>
 </head>
 <body :class="'theme-'+activeTheme" class="theme-light">
     <!-- ══ রিপোর্ট ইনভয়েস (একটি রিপোর্টের সম্পূর্ণ বিবরণ + সিদ্ধান্ত) ══ -->
@@ -5035,10 +5044,10 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
 
   <div x-show="activeTab==='ordproc'" x-cloak class="animate-fade-in space-y-3 dd-op">
     <div class="dd-card-sm p-3" style="border-left:4px solid var(--accent)"><p class="text-xs" style="color:var(--fg2);line-height:1.7"><i class="fa-solid fa-circle-info mr-1" style="color:var(--accent)"></i>এখান থেকে অর্ডার প্রসেসিং → পাঠানো → ডেলিভার্ড ধাপে ধাপে এগিয়ে নিন। প্রতিটি ধাপে রিসেলারের ইনবক্সে স্বয়ংক্রিয় মেসেজ চলে যাবে। প্রসেসিং/শিপিংয়ের পর বাতিল করলে ডেলিভারি চার্জ (কাস্টমারের কাছ থেকে না নেওয়া থাকলে) রিসেলারের ওয়ালেট থেকে কাটা হবে; ব্যালেন্স না থাকলে মাইনাস (বাকি) থাকবে এবং পরের অর্ডারে এখানে দেখা যাবে।</p></div>
-    <div class="flex flex-wrap items-center gap-2">
-      <template x-for="st in opSubList" :key="'opf'+st.k">
-        <button type="button" class="op-pill" :data-k="st.k" :class="{on:op.f===st.k}" @click="op.f=st.k"><i class="fa-solid" :class="st.ic" style="margin-right:4px"></i><span x-text="st.t"></span> <span x-text="'('+st.n+')'"></span></button>
-      </template>
+    <div class="op-grid">
+<template x-for="st in opSubList" :key="'opf'+st.k"><button type="button" class="op-pill" :data-k="st.k" :class="{on:op.f===st.k}" @click="op.f=st.k"><i class="fa-solid" :class="st.ic"></i><span x-text="st.k==='পাঠানো হচ্ছে'?'পাঠানো':st.k"></span><b x-text="st.n"></b></button></template>
+</div>
+<div class="op-tools">
       <div class="op-src"><template x-for="x in [['','সব অর্ডার'],['normal','নরমাল'],['resell','রিসেলিং']]" :key="'src'+x[0]"><button type="button" :class="{on:op.src===x[0]}" @click="op.src=x[0]" x-text="x[1]+' ('+(fbOrders||[]).filter(o=>o&&opSubMatch(o,op.f)&&opSrcOk(o,x[0])).length+')'"></button></template></div>
 <div class="op-row"><input class="dd-input op-search" x-model="op.q" placeholder="🔍 অর্ডার আইডি / ফোন নম্বর / নাম দিয়ে খুঁজুন..."/><label><input type="checkbox" x-model="op.sus"> <span x-text="'সন্দেহজনক ('+(fbOrders||[]).filter(o=>o&&opSubMatch(o,op.f)&&orderSuspect(o)).length+')'"></span></label></div>
     </div>
