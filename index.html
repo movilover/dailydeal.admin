@@ -1246,7 +1246,13 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
               </div>
             </template>
           </div>
-          <div class="rounded-xl p-3 space-y-2" style="border:1.5px solid #93C5FD;background:#EFF6FF" x-show="!ceoIsOwner">
+          <div x-show="ceo.detail&&ceo.detail.note" class="rounded-xl p-3 space-y-2 my-3" style="border:1.5px solid var(--border)">
+<p class="text-xs font-bold"><i class="fa-solid fa-comment-dots mr-1"></i><span x-text="ceoIsOwner?'CEO-কে রিপ্লাই দিন':'অ্যাডমিনকে মেসেজ দিন'"></span></p>
+<button type="button" x-show="!ceoIsOwner" class="text-xs px-3 py-1.5 rounded-full" style="border:1px solid var(--border)" @click="ceo.reply='কাস্টমার রিটার্ন করতে চাচ্ছে, এখন কী করব?'">রিটার্ন করতে চায়, কী করব?</button>
+<textarea rows="2" class="input-field w-full" x-model="ceo.reply" placeholder="মেসেজ লিখুন..." style="border:1px solid var(--border);border-radius:10px;padding:8px"></textarea>
+<button type="button" class="btn-primary text-xs" :disabled="ceo.saving||!(ceo.reply||'').trim()" @click="ceoReply()"><i class="fa-solid fa-paper-plane mr-1"></i>মেসেজ পাঠান</button>
+</div>
+<div class="rounded-xl p-3 space-y-2" style="border:1.5px solid #93C5FD;background:#EFF6FF" x-show="!ceoIsOwner">
             <p class="text-sm font-bold" style="color:#1E3A8A">আপনার সিদ্ধান্ত</p>
             <div class="grid grid-cols-2 gap-2">
               <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceo.cDec==='accept'?'background:#15803D;color:#fff':'border:1.5px solid #15803D;color:#15803D;background:#fff'" @click="ceo.cDec='accept'"><i class="fa-solid fa-check"></i> নেবে</button>
@@ -1260,7 +1266,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
             <p class="text-[11px]" style="color:#1E3A8A">নেবে → কমপ্লিট · নেবে না / বাতিল → রিটার্ন · কল ধরেনি / পেন্ডিং → পেন্ডিং</p>
             <p class="text-xs font-bold" style="color:#B91C1C" x-show="ceo.err" x-text="ceo.err"></p>
             <div class="flex flex-wrap gap-2">
-              <button type="button" class="btn-primary text-xs" :disabled="ceo.saving" @click="rpSubmit()"><i class="fa-solid fa-paper-plane"></i> মেইন অ্যাডমিনকে পাঠান</button>
+              <button type="button" class="btn-primary text-xs" :disabled="ceo.saving" @click="rpSubmit()"><i class="fa-solid fa-check mr-1"></i><span x-text="(ceo.cDec==='none'||ceo.cDec==='notans')?'পেন্ডিং-এ রাখুন':'কমপ্লিট করে অ্যাডমিনকে পাঠান'"></span></button>
               <button type="button" class="btn-ghost text-xs" @click="rpClose()">বন্ধ করুন</button>
             </div>
           </div>
@@ -1846,7 +1852,8 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
     <div class="ceo-foot">
       <span class="ceo-fb" style="color:#B91C1C" x-show="ceo.err" x-text="ceo.err"></span>
       <span class="ceo-fb" style="color:var(--fg3)" x-show="ceo.saving"><i class="fa-solid fa-spinner fa-spin"></i> পাঠানো হচ্ছে…</span>
-      <button type="button" class="btn-primary text-xs" :disabled="ceo.saving||!(ceo.newText||'').trim()" @click="ceoCreate(viewOrder.fbKey, ceo.newText, ceo.newCat)"><i class="fa-solid fa-paper-plane"></i> <span x-text="ordCeo.note?'CEO-কে আপডেট পাঠান':'CEO-কে পাঠান'"></span></button>
+      <input type="tel" inputmode="tel" x-model="ceo.newRider" placeholder="ডেলিভারি ম্যানের নম্বর (ঐচ্ছিক)" class="input-field w-full mb-2" style="border:1px solid var(--border);border-radius:10px;padding:8px">
+<button type="button" class="btn-primary text-xs" :disabled="ceo.saving||!(ceo.newText||'').trim()" @click="ceoCreate(viewOrder.fbKey, ceo.newText, ceo.newCat)"><i class="fa-solid fa-paper-plane"></i> <span x-text="ordCeo.note?'CEO-কে আপডেট পাঠান':'CEO-কে পাঠান'"></span></button>
     </div>
   </div>
 </section>
@@ -4699,7 +4706,9 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
               <p class="text-xs rounded-lg px-2 py-1.5" style="background:#FEF2F2;color:#991B1B;border:1px solid #FCA5A5;word-break:break-word" x-show="!r.confirmation&&(r.last||r.instruction)" x-text="r.last?r.last.text:(r.instruction||'')"></p>
             </div>
             <div class="flex flex-col gap-1.5 shrink-0">
-              <button type="button" class="btn-primary text-xs" @click="ceoRepOpenOrder(r.orderId)"><i class="fa-solid fa-eye"></i> ওপেন</button>
+              <button type="button" class="text-xs font-bold px-3 py-2 rounded-xl" style="background:var(--accent);color:#fff" @click="rpOpen(r.orderId)"><i class="fa-solid fa-eye mr-1"></i>ভিজিট ও রিপ্লাই</button>
+<button type="button" class="text-xs font-bold px-3 py-2 rounded-xl" style="background:#FEF2F2;color:#B91C1C" @click="ceoDelete(r.orderId)"><i class="fa-solid fa-trash mr-1"></i>ডিলিট</button>
+<button type="button" class="btn-primary text-xs" @click="ceoRepOpenOrder(r.orderId)"><i class="fa-solid fa-eye"></i> ওপেন</button>
               <button type="button" class="btn-danger text-xs" x-show="ceoRepCanCancel(r)" @click="ceoRepCancel(r.orderId)"><i class="fa-solid fa-ban"></i> রিজেক্ট / বাতিল</button>
             </div>
           </div>
@@ -4722,7 +4731,9 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
         <div class="flex flex-wrap gap-2">
           <button type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl" :style="ordSearchTab==='all'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ordSearchTab='all'">সব</button>
           <button type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl" :style="ordSearchTab==='delivery'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ordSearchTab='delivery'">ডেলিভারি</button>
-          <button type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl" :style="ordSearchTab==='cancel'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ordSearchTab='cancel'">বাতিল / রিজেক্ট</button>
+          <span class="shrink-0 rounded-xl overflow-hidden flex items-center justify-center" style="width:56px;height:56px;background:var(--bg2);color:var(--fg3)"><img x-show="rpThumb(r)" :src="rpThumb(r)||null" alt="" style="width:100%;height:100%;object-fit:cover"><i x-show="!rpThumb(r)" class="fa-solid fa-box"></i></span>
+<p class="text-sm font-bold" style="color:var(--fg)" x-text="(r.snap&&r.snap.customerName)||''"></p>
+<button type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl" :style="ordSearchTab==='cancel'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ordSearchTab='cancel'">বাতিল / রিজেক্ট</button>
         </div>
         <div class="dd-card-sm p-3 space-y-2">
           <p class="text-xs font-bold" style="color:var(--fg2)">নাম দিয়ে খুঁজুন (লোড করা অর্ডার থেকে)</p>
@@ -5072,15 +5083,16 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
     </div>
     <p x-show="ceo.err" x-text="ceo.err" class="text-xs mb-3" style="color:#DC2626"></p>
     <div class="flex gap-2 mb-3">
-      <button type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl" :style="ceo.status==='open'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ceoSetStatus('open')">খোলা</button>
+      <button type="button" class="text-xs font-bold px-4 py-2 rounded-xl" :style="ceo.status==='open'&&ceoF==='new'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ceoF='new';if(ceo.status!=='open')ceoSetStatus('open')"><i class="fa-solid fa-bell mr-1"></i>নতুন <b x-text="(ceo.items||[]).filter(x=>ceo.status==='open'&&ceoBucket(x)==='new').length||''"></b></button><button type="button" class="text-xs font-bold px-4 py-2 rounded-xl" :style="ceo.status==='open'&&ceoF==='pending'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ceoF='pending';if(ceo.status!=='open')ceoSetStatus('open')"><i class="fa-solid fa-clock mr-1"></i>পেন্ডিং <b x-text="(ceo.items||[]).filter(x=>ceo.status==='open'&&ceoBucket(x)==='pending').length||''"></b></button><button type="button" class="text-xs font-bold px-4 py-2 rounded-xl" :style="ceo.status==='open'&&ceoF==='sent'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ceoF='sent';if(ceo.status!=='open')ceoSetStatus('open')"><i class="fa-solid fa-paper-plane mr-1"></i>পাঠানো হয়েছে <b x-text="(ceo.items||[]).filter(x=>ceo.status==='open'&&ceoBucket(x)==='sent').length||''"></b></button>
       <button type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl" :style="ceo.status==='resolved'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ceoSetStatus('resolved')">সমাধান হয়েছে</button>
     </div>
     <div class="grid md:grid-cols-2 gap-4">
       <div class="dd-card-sm p-2 space-y-2" style="max-height:72vh;overflow:auto">
-        <template x-for="it in ceo.items" :key="it.orderId">
+        <template x-for="it in ceoShown" :key="it.orderId">
           <div role="button" tabindex="0" @click="rpOpen(it.orderId)" @keydown.enter="rpOpen(it.orderId)" class="w-full text-left p-3 rounded-2xl cursor-pointer flex flex-col" style="height:12.5rem;overflow:hidden" :style="ceo.sel===it.orderId?'height:12.5rem;border:2px solid var(--accent);background:var(--bg2)':'height:12.5rem;border:1.5px solid var(--border);background:var(--card)'">
             <div class="flex items-start gap-3 flex-1 min-h-0">
-              <div class="flex-1 min-w-0 h-full flex flex-col gap-1.5">
+              <span class="shrink-0 rounded-xl overflow-hidden flex items-center justify-center" style="width:56px;height:56px;background:var(--bg2);color:var(--fg3)"><img x-show="rpThumb(it)" :src="rpThumb(it)||null" alt="" style="width:100%;height:100%;object-fit:cover"><i x-show="!rpThumb(it)" class="fa-solid fa-box"></i></span>
+<div class="flex-1 min-w-0 h-full flex flex-col gap-1.5">
                 <div class="flex items-center gap-2 flex-wrap">
                   <b class="text-sm" style="color:var(--fg)" x-text="'অর্ডার #'+((it.snap&&it.snap.orderNo)||it.orderId)"></b>
                   <span class="w-2 h-2 rounded-full" style="background:#DC2626" x-show="ceoMineUnread(it)"></span>
@@ -5091,13 +5103,13 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
                 <p class="text-[11px] font-bold truncate" style="color:#B45309" x-show="it.ret" x-text="it.ret&&it.ret.confirmed?'রিটার্ন — অ্যাডমিনে পাঠানো':'রিটার্ন — কনফার্ম বাকি'"></p>
               </div>
               <div class="shrink-0 flex flex-col gap-1.5">
-                <span class="inline-flex items-center justify-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl" style="background:var(--accent);color:#fff"><i class="fa-solid fa-eye"></i> ওপেন</span>
+                <span class="inline-flex items-center justify-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl" style="background:var(--accent);color:#fff"><i class="fa-solid fa-eye"></i> ভিজিট</span>
                 <button type="button" class="inline-flex items-center justify-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl" style="background:#FEF2F2;color:#B91C1C;border:1px solid #FCA5A5" @click.stop="ceoDelete(it.orderId)" aria-label="নোট ডিলিট"><i class="fa-solid fa-trash"></i> ডিলিট</button>
               </div>
             </div>
           </div>
         </template>
-        <p x-show="!ceo.items.length" class="text-xs p-3" style="color:var(--fg3)">এখানে কোনো আইটেম নেই</p>
+        <p x-show="!ceoShown.length" class="text-xs p-3" style="color:var(--fg3)">এখানে কোনো আইটেম নেই</p>
       </div>
       <div class="dd-card-sm p-3 space-y-3" x-show="false" x-cloak>
         <div class="flex gap-3 items-start">
@@ -5482,7 +5494,8 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
         <div><label class="dd-label">সাপোর্ট কল নম্বর</label><input class="dd-input" x-model="rcfg.supportNumber" placeholder="01XXXXXXXXX"/></div>
         <div><label class="dd-label">সাপোর্ট হোয়াটসঅ্যাপ নম্বর</label><input class="dd-input" x-model="rcfg.supportWhatsapp" placeholder="8801XXXXXXXXX"/></div>
         <div><label class="dd-label">টেলিগ্রাম সাপোর্ট গ্রুপ লিংক</label><input class="dd-input" x-model="rcfg.telegramGroup" placeholder="https://t.me/+xxxx"/></div>
-        <div><label class="dd-label">ইউটিউব চ্যানেল লিংক</label><input class="dd-input" x-model="rcfg.youtubeLink" placeholder="https://youtube.com/@..."/></div>
+        <div><label class="dd-label">ই-কমার্স ওয়েবসাইট পেজের হোয়াটসঅ্যাপ লিংক বা নম্বর</label><input class="dd-input" x-model="rcfg.ecomWhatsapp" placeholder="https://wa.me/8801XXXXXXXXX"/></div>
+          <div><label class="dd-label">ইউটিউব চ্যানেল লিংক</label><input class="dd-input" x-model="rcfg.youtubeLink" placeholder="https://youtube.com/@..."/></div>
       </div>
     </div>
     <div class="dd-card p-4 space-y-3">
@@ -5755,6 +5768,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
                 <td class="text-xs" style="color:var(--fg3)" x-text="w.requestedAt?new Date(w.requestedAt).toLocaleDateString('bn-BD'):''"></td>
                 <td>
                   <span class="text-xs font-bold px-2 py-1 rounded-full" :style="w.status==='pending'?'background:#FFF7ED;color:#C2410C':w.status==='paid'?'background:#F0FDF4;color:#15803D':'background:#FEF2F2;color:#B91C1C'" x-text="w.status==='pending'?'পেন্ডিং':w.status==='paid'?'পরিশোধিত':'বাতিল'"></span>
+                    <p class="text-xs mt-1" style="color:#B91C1C;max-width:200px" x-show="w.status==='rejected'&&w.rejectReason" x-text="'কারণ: '+(w.rejectReason||'')"></p>
                 </td>
                 <td>
                   <div class="flex gap-1.5" x-show="w.status==='pending'">
@@ -6751,7 +6765,7 @@ function Admin(){return{
   ordSearchOpen:false,ordSearchTab:'all',ordNameQ:'',
   op:{f:'প্রসেসিং',q:'',busy:''},clk:{o:null,link:'',courier:'',err:'',busy:false},
   shBusy:'',isMob:false,
-  rcfg:{homeCats:{on:false,groups:[]},youtubeLink:'',telegramGroup:'',supportTelegram:'',supportNumber:'',supportWhatsapp:'',boostKeys:'',topKeys:'',rechargeEnabled:true,rechargeCommissionPct:1,rechargeMin:10,rechargeMax:5000,rechargeNotice:'',pages:{ecom:{title:'',body:'',btnText:'',btnLink:''},print:{title:'',body:'',btnText:'',btnLink:''},guideline:{title:'',body:'',btnText:'',btnLink:''}},learning:[],faq:[],workVideo:{active:false,url:'',thumb:'',title:'',sub:''},pendingVideo:{active:false,url:'',thumb:'',title:'',sub:''},marketing:{title:'',sub:'',items:[]},...(()=>{const f=(x)=>x;return {contact:{helplines:[],hours:'',offlineMsg:'',email:'',facebookGroup:'',facebookPage:'',messenger:'',instagram:'',tiktok:'',website:'',appLink:''},msgCenter:{cats:[]},buttons:[],builtinOverrides:{},announce:{marquee:'',popup:{active:false,title:'',body:'',image:'',btnText:'',btnLink:'',showOnce:true,expiresAtStr:'',expiresAt:0,updatedAt:0}},features:{freelance:true,referral:true,withdraw:true,deposit:true,print:true,ecom:true,recharge:true,maintenanceMsg:''},withdraw:{min:0,max:0,feePct:0,methodsText:'',methods:[],notice:''},deposit:{min:0,methods:[],notice:''},referral:{text:''}}})()},
+  rcfg:{homeCats:{on:false,groups:[]},youtubeLink:'',telegramGroup:'',supportTelegram:'',supportNumber:'',supportWhatsapp:'',ecomWhatsapp:'',boostKeys:'',topKeys:'',rechargeEnabled:true,rechargeCommissionPct:1,rechargeMin:10,rechargeMax:5000,rechargeNotice:'',pages:{ecom:{title:'',body:'',btnText:'',btnLink:''},print:{title:'',body:'',btnText:'',btnLink:''},guideline:{title:'',body:'',btnText:'',btnLink:''}},learning:[],faq:[],workVideo:{active:false,url:'',thumb:'',title:'',sub:''},pendingVideo:{active:false,url:'',thumb:'',title:'',sub:''},marketing:{title:'',sub:'',items:[]},...(()=>{const f=(x)=>x;return {contact:{helplines:[],hours:'',offlineMsg:'',email:'',facebookGroup:'',facebookPage:'',messenger:'',instagram:'',tiktok:'',website:'',appLink:''},msgCenter:{cats:[]},buttons:[],builtinOverrides:{},announce:{marquee:'',popup:{active:false,title:'',body:'',image:'',btnText:'',btnLink:'',showOnce:true,expiresAtStr:'',expiresAt:0,updatedAt:0}},features:{freelance:true,referral:true,withdraw:true,deposit:true,print:true,ecom:true,recharge:true,maintenanceMsg:''},withdraw:{min:0,max:0,feePct:0,methodsText:'',methods:[],notice:''},deposit:{min:0,methods:[],notice:''},referral:{text:''}}})()},
   svcEditKey:'',svcUploading:false,svcBusyId:'',svcForm:{qtyList:'',needLink:false,priceType:'unit',title:'',cat:'',banner:'',provider:'',providerName:'',providerLevel:'Expert',unitPrice:'',unitLabel:'Dollar',minQty:1,maxQty:100,details:'',active:true},
   fbCustDeposits:[],fbCustWithdrawals:[],custF:'pending',custKind:'সব',
   ic:{countries:[],rxAll:{t:'f',v:''},features:[],notice:'',contact:{later:true,waOn:true,wa:'',fbOn:true,fb:'',telOn:false,tel:'',text:''},saving:false,loaded:false},
@@ -7513,12 +7527,12 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
   },
   async rejectCust(r){
     if(r.status!=='pending')return;
-    if(!confirm(r.kind==='withdraw'?'বাতিল করলে টাকা গ্রাহকের ওয়ালেটে ফেরত যাবে। নিশ্চিত?':'ডিপোজিট বাতিল করবেন?'))return;
+    let why='';if(r.kind==='withdraw'){why=await window.ddRejectReason('৳'+(Number(r.amount)||0).toLocaleString()+' · টাকা গ্রাহকের ওয়ালেটে ফেরত যাবে');if(!why)return}else if(!confirm('ডিপোজিট বাতিল করবেন?'))return;
     try{
-      if(r.kind==='withdraw')await window.$db.custCredit(r.uid,Number(r.amount)||0,{type:'refund',note:'উইথড্র বাতিল — টাকা ফেরত'});
+      if(r.kind==='withdraw')await window.$db.custCredit(r.uid,Number(r.amount)||0,{type:'refund',note:'উইথড্র বাতিল — টাকা ফেরত। কারণ: '+why});
       if(r.txKey)await window.$db.updateCustTx(r.uid,r.txKey,{status:'rejected'});
-      await window.$db.updateCustReq(r.kind,r.uid,r.fbKey,{status:'rejected',reviewedAt:Date.now()});
-      this.showToast(o.payMode==='online'?'বাতিল হয়েছে — অনলাইন পেমেন্ট ম্যানুয়ালি রিফান্ড করুন':'বাতিল হয়েছে','success');
+      await window.$db.updateCustReq(r.kind,r.uid,r.fbKey,{status:'rejected',reviewedAt:Date.now(),...(why?{rejectReason:why}:{})});
+      this.showToast('বাতিল হয়েছে','success');
     }catch(e){this.showToast('ব্যর্থ, আবার চেষ্টা করুন!','error')}
   },
   getPin(key){return this.fbProducts.find(p=>p.fbKey===key)},
@@ -7731,6 +7745,10 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
   get ceoO(){const d=this.ceo.detail;return (d&&d.order)||(d&&d.note&&d.note.snap)||{}},
   get ceoImg(){const i=this.ceoO.items&&this.ceoO.items[0];return (i&&i.image)||''},
   get ceoBadgeN(){const c=this.ceo.counts||{};return this.staff?(c.unreadCeo||0):(c.unreadAdmin||0)},
+  ceoF:'new',
+  ceoBucket(it){if(it.outcome==='Completed'||it.outcome==='Returned')return 'sent';return it.confirmation?'pending':'new'},
+  get ceoShown(){const l=this.ceo.items||[];return this.ceo.status==='open'?l.filter(x=>this.ceoBucket(x)===this.ceoF):l},
+  rpThumb(it){const o=(it.snap&&it.snap.items)?it.snap:(this.ceoRepFindOrder(it.orderId)||{});const p=o.items&&o.items[0];return (p&&p.image)||(it.snap&&it.snap.image)||''},
   ceoMineUnread(it){return this.staff?!!it.unreadCeo:!!it.unreadAdmin},
   ceoAuto(){if(Date.now()-(this.ceo.lastLoad||0)>30000)this.ceoLoad(true)},
   async ceoLoad(quiet){
@@ -7805,7 +7823,7 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
     if(t.length<3){c.err='নোট কমপক্ষে ৩ অক্ষরের হতে হবে';return}
     const body={orderId:orderId,text:t};if(cat)body.category=cat;
     const ok=await this._ceoPost('/api/admin/order-notes/create',body,'CEO-কে নোট পাঠানো হয়েছে');
-    if(ok){c.newText='';c.newCat='';this.ceoLoad(true);this.ordCeoLoad()}
+    if(ok){const rn=String(c.newRider||'').trim();if(rn&&await this._ceoPost('/api/admin/order-notes/rider',{orderId:orderId,phone:rn}))c.newRider='';c.newText='';c.newCat='';this.ceoLoad(true);this.ordCeoLoad()}
   },
   ceoLabel(k){const m={courier_note:'কুরিয়ার নোট',not_answering:'কাস্টমার কল ধরছে না',payment_reduce:'পেমেন্ট/টাকা কমানো',product_missing:'প্রোডাক্ট মিসিং',return:'রিটার্ন/নেবে না'};return m[k]||'ক্যাটাগরি নেই'},
   get ceoCatList(){return [['courier_note','কুরিয়ার নোট'],['not_answering','কাস্টমার কল ধরছে না'],['payment_reduce','পেমেন্ট/টাকা কমানো'],['product_missing','প্রোডাক্ট মিসিং'],['return','রিটার্ন/নেবে না']]},
@@ -9812,7 +9830,7 @@ const title=k.title||('অর্ডার #'+o.id+' — আপডেট');
       this.showToast('উইথড্র পরিশোধ সম্পন্ন! ✅','success');
     }catch{this.showToast('ব্যর্থ!','error')}
   },
-  async rejectWithdrawal(w){if(!confirm('রিকোয়েস্ট বাতিল করবেন?'))return;try{await window.$db.saveWithdrawal({status:'rejected'},w.fbKey);try{await window.$db.removePath('pendingDebit/'+w.resellerPhone)}catch(e){}this.showToast('বাতিল হয়েছে','success')}catch{this.showToast('ব্যর্থ!','error')}},
+  async rejectWithdrawal(w){const why=await window.ddRejectReason('৳'+(Number(w.amount)||0).toLocaleString()+' · '+(w.method||'')+' · '+(w.number||w.resellerPhone||''));if(!why)return;try{await window.$db.saveWithdrawal({status:'rejected',rejectReason:why,reviewedAt:Date.now()},w.fbKey);try{await window.$db.removePath('pendingDebit/'+w.resellerPhone)}catch(e){}this.showToast('বাতিল হয়েছে','success')}catch{this.showToast('ব্যর্থ!','error')}},
   // ══════════ মোবাইল রিচার্জ ══════════
   async approveRecharge(r){
     if(r.dailyPay){
@@ -11613,6 +11631,21 @@ function dbzMgr(){return{
   logText(h){const o={...h};delete o.t;delete o.type;delete o.by;return JSON.stringify(o).slice(0,260)}
 }}
 
+</script>
+<script>
+window.ddRejectReason=info=>new Promise(done=>{
+  if(document.getElementById('dd-rj'))return done(null);
+  const w=document.createElement('div');w.id='dd-rj';
+  w.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  w.innerHTML='<div role="dialog" aria-label="বাতিলের কারণ" style="width:100%;max-width:400px;background:#fff;color:#1f2937;border-radius:16px;padding:18px"><b style="font-size:16px">উইথড্র বাতিলের কারণ</b><p data-i style="font-size:12px;color:#6b7280;margin:4px 0 10px"></p><div data-c style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div><textarea rows="3" maxlength="300" placeholder="কারণ লিখুন (ইউজার দেখতে পাবে)" style="width:100%;box-sizing:border-box;border:1px solid #d1d5db;border-radius:10px;padding:10px;font:inherit;font-size:13px;background:#fff;color:#1f2937"></textarea><div style="display:flex;gap:8px;margin-top:12px"><button type="button" data-x style="flex:1;padding:10px;border:0;border-radius:10px;background:#f3f4f6;color:#374151;font-weight:700">ফিরে যান</button><button type="button" data-ok disabled style="flex:1;padding:10px;border:0;border-radius:10px;background:#dc2626;color:#fff;font-weight:700;opacity:.5">বাতিল করুন</button></div></div>';
+  const q=x=>w.querySelector(x),t=q('textarea'),ok=q('[data-ok]');
+  q('[data-i]').textContent=info;
+  const sync=()=>{ok.disabled=!t.value.trim();ok.style.opacity=ok.disabled?'.5':'1'};
+  ['অ্যাকাউন্ট নম্বর ভুল','নম্বরে এই মাধ্যমের অ্যাকাউন্ট নেই','পর্যাপ্ত ব্যালেন্স নেই','তথ্য যাচাই করা যায়নি'].forEach(r=>{const b=document.createElement('button');b.type='button';b.textContent=r;b.style.cssText='border:1px solid #e5e7eb;background:#f9fafb;color:#374151;border-radius:99px;padding:5px 10px;font-size:12px';b.onclick=()=>{t.value=r;sync()};q('[data-c]').appendChild(b)});
+  const end=v=>{w.remove();done(v)};
+  t.oninput=sync;q('[data-x]').onclick=()=>end(null);ok.onclick=()=>end(t.value.trim());
+  document.body.appendChild(w);t.focus();
+});
 </script>
 </body>
 </html>
