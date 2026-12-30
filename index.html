@@ -3012,6 +3012,21 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
     <button class="btn-ghost text-xs" x-show="err||msg" @click="err='';msg=''">✕</button>
   </div>
 
+  <!-- নরমাল সাইটের দাম -->
+  <div class="dd-card p-4 space-y-2 text-xs">
+    <p class="text-sm font-bold">🛒 নরমাল সাইটের দাম = রিসেলার দাম + নির্দিষ্ট টাকা</p>
+    <div class="flex flex-wrap items-center gap-3">
+      <label>বাড়তি টাকা (৳) <input type="number" min="0" max="100000" step="1" x-model="nf.n" class="border rounded p-1 w-24" style="background:transparent"></label>
+      <label><input type="checkbox" x-model="nf.on" @change="saveNormal()"> নতুন ইনপুট নরমাল সাইটেও যাবে</label>
+      <button class="btn-ghost text-xs" @click="saveNormal(true)">💾 সেভ</button>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button class="btn-ghost text-xs" :disabled="busy" @click="sendNormal(false)">🔄 সব ইম্পোর্ট করা পণ্য নরমাল সাইটে পাঠান / দাম আপডেট</button>
+      <button class="btn-ghost text-xs" :disabled="busy" @click="sendNormal(true)">শুধু বাছাই করা পাঠান</button>
+      <button class="btn-ghost text-xs text-red-600" :disabled="busy" @click="removeNormal()">নরমাল সাইট থেকে সরান</button>
+    </div>
+  </div>
+
   <!-- সমস্যার কারণ ও সমাধান (সহজ ভাষায়) -->
   <div class="dd-card p-4 space-y-2" x-show="diag" x-cloak style="border:1px solid #FCA5A5">
     <p class="text-sm font-bold" style="color:#B91C1C" x-text="'⚠ '+(diag&&diag.title)"></p>
@@ -11444,6 +11459,13 @@ function dbzMgr(){return{
   api:(localStorage.getItem('dd_cj_api')||(window.DD_CONFIG&&window.DD_CONFIG.renderUrl)||'').replace(/\/+$/,''),
   get P(){return Alpine.$data(document.documentElement)},
   busy:false,msg:'',err:'',st:null,dash:null,wallet:null,sec:{token:'',webhook:''},baseUrl:'',ss:{autoIntervalHours:0,inStockQty:100,syncContent:false},
+  nf:{n:'',on:false},
+  _ids(){return Object.keys(this.impSel).filter(k=>this.impSel[k]).map(Number)},
+  async saveNormal(amt){await this.run(async()=>{const b={normal:{enabled:this.nf.on}};if(this.nf.n!==''&&this.nf.n!=null)b.normal.flat=Number(this.nf.n);else if(amt||this.nf.on)throw new Error('আগে টাকার অঙ্ক লিখুন');await this.call('PUT','/settings',b);await this.loadStatus()},'সেভ হয়েছে')},
+  async sendNormal(sel){const pids=sel?this._ids():undefined;if(sel&&!pids.length){alert('আগে ইম্পোর্ট করা তালিকা থেকে পণ্য বাছাই করুন');return}if(this.nf.n===''||this.nf.n==null){alert('আগে টাকার অঙ্ক লিখুন');return}
+    if(!confirm((sel?pids.length+' টি':'সব ইম্পোর্ট করা')+' পণ্য রিসেলার দাম + ৳'+this.nf.n+' দামে নরমাল সাইটে যাবে/আপডেট হবে। চালাবেন?'))return;
+    await this.run(async()=>{const j=await this.call('POST','/normal/publish',{flat:Number(this.nf.n),pids});await this.loadStatus();this.msg='✅ নতুন '+j.created+' টি, আপডেট '+j.updated+' টি'+(j.skipped?', বাদ '+j.skipped+' টি (একই নাম আছে বা দাম নেই)':'')})},
+  async removeNormal(){const pids=this._ids();if(!confirm((pids.length?pids.length+' টি বাছাই করা':'সব')+' পণ্য নরমাল সাইট থেকে সরাবেন? (রিসেলার সাইটে থাকবে)'))return;await this.run(async()=>{const j=await this.call('POST','/normal/remove',{pids,all:!pids.length});this.msg=j.removed+' টি সরানো হয়েছে'})},
   mode:'feed',feed:[],fsel:{},fhide:true,feedActive:false,feedCur:[1],feedNext:1,feedHidden:0,f:{search:'',category_id:'',stock:'',imported:'no'},page:1,rows:[],hasMore:false,total:null,loading:false,sel:{},supCats:[],banaCats:[],catMap:{},job:null,_jt:null,
   posts:[],viewMode:'feed',media:{},extra:{},_mq:[],_mrun:0,insPid:'',insOut:'',ibusy:false,allCat:(()=>{try{return localStorage.getItem('dd_bd_allcat')||''}catch(e){return ''}})(),pv:null,pvBusy:false,pvForm:{},bulk:null,diag:null,diagList:null,diagBusy:false,
   _supInfo:{},
@@ -11520,7 +11542,7 @@ function dbzMgr(){return{
     if(t==='dbz_imported'){this.loadImported();this.refreshDupCount()}if(t==='dbz_profit'){this.pf.pct=this.st?this.st.settings.pricing.globalPct:30}
     if(t==='dbz_dups')this.loadDups();if(t==='dbz_catsum')this.loadCatSum();if(t==='dbz_out')this.loadOut();if(t==='dbz_orders')this.loadOrders();if(t==='dbz_sync')this.loadSyncLogs()},
   /* ── connection ── */
-  async loadStatus(){await this.run(async()=>{const j=await this.call('GET','/status');this.st=j;this.baseUrl=j.settings.baseUrl;this.ss={...j.settings.sync};this.pf.pct=j.settings.pricing.globalPct})},
+  async loadStatus(){await this.run(async()=>{const j=await this.call('GET','/status');this.st=j;this.baseUrl=j.settings.baseUrl;this.ss={...j.settings.sync};this.pf.pct=j.settings.pricing.globalPct;const nm=j.settings.normal||{};this.nf={n:nm.flat??'',on:!!nm.enabled}})},
   async loadDash(){await this.run(async()=>{this.dash=(await this.call('GET','/dashboard')).dashboard})},
   async loadWallet(){await this.run(async()=>{this.wallet=(await this.call('GET','/wallet')).wallet})},
   async setEnabled(v){await this.run(async()=>{await this.call('PUT','/settings',{enabled:!!v});await this.loadStatus()},v?'Enabled':'Disabled')},
