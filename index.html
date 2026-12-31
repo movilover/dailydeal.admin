@@ -723,6 +723,7 @@ window.$db={
       const n=Math.round(((Number(cur.dailyPayBalance)||0)+delta)*100)/100;if(n<0)return;
       cur.dailyPayBalance=n;cur.dpTx=cur.dpTx||{};cur.dpTx[k]={amount:delta,status:'done',at:Date.now(),...tx};return cur});
     if(!r.committed)throw new Error('failed');return r.snapshot.val().dailyPayBalance},
+  claimOnce:async p=>(await runTransaction(ref(db,p),c=>c?undefined:Date.now())).committed,
   dpClaim:async(path,from,to)=>{
     await new Promise(res=>onValue(ref(db,path),()=>res(),()=>res(),{onlyOnce:true}));
     const r=await runTransaction(ref(db,path),cur=>cur===null?cur:(cur===from?to:undefined));
@@ -5939,7 +5940,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
             <template x-for="w in filteredWithdrawals" :key="w.fbKey">
               <tr>
                 <td><p class="font-semibold text-xs" style="color:var(--fg)" x-text="getResellerName(w.resellerPhone)"></p><p class="font-mono text-xs" style="color:var(--fg3)" x-text="w.resellerPhone"></p><p class="text-xs font-bold mt-0.5" :style="refSoldCount(w.resellerPhone)>=refMinSales?'color:#15803D':'color:#B45309'" x-text="(refSoldCount(w.resellerPhone)>=refMinSales?'✅ ':'🔒 ')+'ডেলিভার্ড সেল: '+refSoldCount(w.resellerPhone)+' (শর্ত '+refMinSales+')'"></p></td>
-                <td><span class="font-mono text-xs font-bold" style="color:var(--accent)" x-text="'৳'+(w.amount||0).toLocaleString()"></span></td>
+                <td><span class="font-mono text-xs font-bold" style="color:var(--accent)" x-text="'৳'+(w.amount||0).toLocaleString()"></span><p class="text-xs font-bold" style="color:#15803D" x-text="'পাঠাবেন ৳'+wdNet(w).toLocaleString()"></p></td>
                 <td class="text-xs" x-text="w.method||'—'"></td>
                 <td class="font-mono text-xs" x-text="w.number||'—'"></td>
                 <td class="text-xs" style="color:var(--fg3)" x-text="w.requestedAt?new Date(w.requestedAt).toLocaleDateString('bn-BD'):''"></td>
@@ -9971,6 +9972,16 @@ const title=k.title||('অর্ডার #'+o.id+' — আপডেট');
     await window.$db.pushResellerMessage({resellerPhone:order.resellerPhone,kind:'profit',amount:total,title:'প্রফিট ৳'+total+' জমা হয়েছে',text:text,timestamp:Date.now()});
     await window.$db.updateOrder(key,{profitMsgAt:Date.now()});
   },
+  async _catalogOk(order,items){
+    const bad=[];
+    for(const it of items){
+      if(!it||String(it.id||'').startsWith('dbz_'))continue;
+      const p=it.id?await window.$db.readJson('products/'+it.id):null,w=Number(p&&p.resellerPrice);
+      const high=[1,2,3].some(g=>(Number(it['genCommission'+g])||0)>(Number(p&&p['genCommission'+g])||0));
+      if(!(w>0)||!(Number(it.resellerPrice)>=w)||high)bad.push('• '+(it.name||it.id)+': অর্ডারে পাইকারি ৳'+(Number(it.resellerPrice)||0)+', ক্যাটালগে '+(w>0?'৳'+w:'নেই')+(high?', কমিশন বেশি':''));
+    }
+    return !bad.length||confirm('অর্ডার #'+order.id+' — দাম/কমিশন যাচাই মেলেনি:\n'+bad.join('\n')+'\n\nনিজে মিলিয়ে সঠিক হলে তবেই OK দিন।');
+  },
   async creditReferralCommissions(order,key){
     if((order.orderType!=='reseller'&&order.orderType!=='referral')||order.commissionCredited)return;
     try{
@@ -9983,6 +9994,8 @@ const title=k.title||('অর্ডার #'+o.id+' — আপডেট');
         gen2+=(it.genCommission2||0)*qty;
         gen3+=(it.genCommission3||0)*qty;
       });
+      if(!(await this._catalogOk(order,Object.values(order.items||{}))))return;
+      if(!(await window.$db.claimOnce('orders/'+key+'/commissionClaim')))return this.showToast('এই অর্ডারের কমিশন আগেই প্রসেস শুরু হয়েছে — ওয়ালেট হিস্ট্রি দেখুন','error');
       if(ownProfit>0)await this.creditWallet(resellerPhone,ownProfit,'profit','নিজের প্রফিট — অর্ডার #'+order.id,order.id);
       try{await this.applyDueOnProfit(order,key,ownProfit)}catch(e){console.warn('delivery due on profit',e)}
       const chain=this.getUplineChain(resellerPhone,3);
@@ -9998,15 +10011,18 @@ const title=k.title||('অর্ডার #'+o.id+' — আপডেট');
   async approveWithdrawal(w){
     try{
       const r=this.fbResellers.find(x=>x.fbKey===w.resellerPhone);
-      const bal=r?.walletBalance||0;
+      const bal=(r?.walletBalance||0)-(Number(r?.deliveryDue)||0),net=this.wdNet(w);
+      if(bal>=w.amount&&!confirm('৳'+net+' পাঠিয়েছেন '+(w.number||'')+' নম্বরে? ওয়ালেট থেকে ৳'+w.amount+' কাটা হবে।'))return;
       if(bal<w.amount){this.showToast('রিসেলারের পর্যাপ্ত ব্যালেন্স নেই!','error');return;}
-      await this._bal(w.resellerPhone,-w.amount);
+      if(!(await window.$db.dpClaim('withdrawals/'+w.fbKey+'/status','pending','paid')))return this.showToast('আগেই প্রসেস হয়েছে','error');
+      try{await this._bal(w.resellerPhone,-w.amount)}catch(e){await window.$db.dpClaim('withdrawals/'+w.fbKey+'/status','paid','pending');throw e}
       await window.$db.pushWalletTx({resellerPhone:w.resellerPhone,amount:-w.amount,type:'withdrawal',note:'উইথড্র পরিশোধ ('+(w.method||'')+' '+(w.number||'')+')'+(w.fee?(' — ফি ৳'+w.fee+', নেট ৳'+w.netAmount):''),timestamp:Date.now()});
       await window.$db.saveWithdrawal({status:'paid',paidAt:Date.now()},w.fbKey);
       try{await window.$db.removePath('pendingDebit/'+w.resellerPhone)}catch(e){}
       this.showToast('উইথড্র পরিশোধ সম্পন্ন! ✅','success');
     }catch{this.showToast('ব্যর্থ!','error')}
   },
+  wdNet(w){const a=Number(w.amount)||0,n=Number(w.netAmount);return n>0&&n<=a?n:a},
   async rejectWithdrawal(w){const why=await window.ddRejectReason('৳'+(Number(w.amount)||0).toLocaleString()+' · '+(w.method||'')+' · '+(w.number||w.resellerPhone||''));if(!why)return;try{await window.$db.saveWithdrawal({status:'rejected',rejectReason:why,reviewedAt:Date.now()},w.fbKey);try{await window.$db.removePath('pendingDebit/'+w.resellerPhone)}catch(e){}this.showToast('বাতিল হয়েছে','success')}catch{this.showToast('ব্যর্থ!','error')}},
   // ══════════ মোবাইল রিচার্জ ══════════
   async approveRecharge(r){
@@ -10022,7 +10038,8 @@ const title=k.title||('অর্ডার #'+o.id+' — আপডেট');
       if(!confirm(r.number+' নম্বরে ৳'+r.amount+' রিচার্জ করেছেন? কনফার্ম করলে রিসেলারের ব্যালেন্স থেকে টাকা কাটা হবে।'))return;
       const pct=Number(this.rcfg.rechargeCommissionPct)||0;
       const comm=Math.round(r.amount*pct)/100;
-      await this._bal(r.resellerPhone,Math.round((-r.amount+comm)*100)/100);
+      if(!(await window.$db.dpClaim('rechargeRequests/'+r.fbKey+'/status','pending','done')))return this.showToast('আগেই প্রসেস হয়েছে','error');
+      try{await this._bal(r.resellerPhone,Math.round((-r.amount+comm)*100)/100)}catch(e){await window.$db.dpClaim('rechargeRequests/'+r.fbKey+'/status','done','pending');throw e}
       await window.$db.pushWalletTx({resellerPhone:r.resellerPhone,amount:-r.amount,type:'recharge',note:'মোবাইল রিচার্জ — '+r.number+' ('+(r.operatorLabel||'')+')',timestamp:Date.now()});
       if(comm>0)await window.$db.pushWalletTx({resellerPhone:r.resellerPhone,amount:comm,type:'recharge_commission',note:'রিচার্জ কমিশন — '+r.number,timestamp:Date.now()});
       await window.$db.updateRecharge(r.fbKey,{status:'done',commission:comm,doneAt:Date.now()});
@@ -10638,6 +10655,7 @@ await window.$db.updateServiceOrder(o.fbKey,{status:'completed',doneAt:Date.now(
     if(this._itFly[fk]){const e=new Error('এই পণ্যের ডেলিভারি এখনই চলছে — একবার চাপাই যথেষ্ট');e.user=true;throw e}
     this._itFly[fk]=true;let claim=null,finished=false;
     try{
+      if(!(await this._catalogOk(cur,[it]))){const e=new Error('দাম যাচাই না হওয়ায় ডেলিভারি জমা বন্ধ রাখা হলো');e.user=true;throw e}
       const cl=await this._itClaim(key,ik,'deliver');
       if(cl.state==='busy'){const e=new Error('এই পণ্যের ডেলিভারি অন্য জায়গা থেকে চলছে — ১ মিনিট পর অর্ডার রিফ্রেশ করে দেখুন');e.user=true;throw e}
       if(cl.state==='done'){const s=cl.srv;this._itLocal(key,ix,{itemStatus:'delivered',itemProfit:Number(s.itemProfit)||0,itemGen:s.itemGen||[0,0,0],itemGenTo:s.itemGenTo||['','',''],itemAt:s.itemAt||Date.now()});finished=true;return{nm,profit:Number(s.itemProfit)||0,already:true}}
@@ -10898,7 +10916,8 @@ await window.$db.updateServiceOrder(o.fbKey,{status:'completed',doneAt:Date.now(
       return}
     try{
       const r=this.fbResellers.find(x=>x.fbKey===d.resellerPhone);
-      await this._bal(d.resellerPhone,d.amount);
+      if(!(await window.$db.dpClaim('deposits/'+d.fbKey+'/status','pending','approved')))return this.showToast('এটি আগেই প্রসেস হয়েছে','error');
+      try{await this._bal(d.resellerPhone,d.amount)}catch(e){await window.$db.dpClaim('deposits/'+d.fbKey+'/status','approved','pending');throw e}
       await window.$db.pushWalletTx({resellerPhone:d.resellerPhone,amount:d.amount,type:'deposit',note:'ডিপোজিট কনফার্মড ('+(d.method||'')+' — TrxID: '+(d.trxId||'')+')',timestamp:Date.now()});
       await window.$db.saveDeposit({status:'approved',approvedAt:Date.now()},d.fbKey);
       this.showToast('ডিপোজিট কনফার্ম হয়েছে! ✅','success');
