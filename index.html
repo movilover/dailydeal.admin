@@ -3012,18 +3012,27 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
     <button class="btn-ghost text-xs" x-show="err||msg" @click="err='';msg=''">✕</button>
   </div>
 
-  <!-- নরমাল সাইটের দাম -->
-  <div class="dd-card p-4 space-y-2 text-xs">
-    <p class="text-sm font-bold">🛒 নরমাল সাইটের দাম = রিসেলার দাম + নির্দিষ্ট টাকা</p>
-    <div class="flex flex-wrap items-center gap-3">
-      <label>বাড়তি টাকা (৳) <input type="number" min="0" max="100000" step="1" x-model="nf.n" class="border rounded p-1 w-24" style="background:transparent"></label>
-      <label><input type="checkbox" x-model="nf.on" @change="saveNormal()"> নতুন ইনপুট নরমাল সাইটেও যাবে</label>
-      <button class="btn-ghost text-xs" @click="saveNormal(true)">💾 সেভ</button>
-    </div>
-    <div class="flex flex-wrap gap-2">
-      <button class="btn-ghost text-xs" :disabled="busy" @click="sendNormal(false)">🔄 সব ইম্পোর্ট করা পণ্য নরমাল সাইটে পাঠান / দাম আপডেট</button>
-      <button class="btn-ghost text-xs" :disabled="busy" @click="sendNormal(true)">শুধু বাছাই করা পাঠান</button>
-      <button class="btn-ghost text-xs text-red-600" :disabled="busy" @click="removeNormal()">নরমাল সাইট থেকে সরান</button>
+  <!-- নরমাল সাইট সেকশন -->
+  <div class="dd-card p-4 space-y-3 text-xs">
+    <button class="btn-ghost text-sm font-bold" @click="nf.open=!nf.open;if(nf.open)loadNormal()">🏬 নরমাল সাইট সেকশন <span x-text="nf.open?'▲':'▼'"></span></button>
+    <div x-show="nf.open" class="space-y-3">
+      <p class="text-sm font-bold">রিসেলিং পণ্য: <span x-text="nf.sum.total"></span> টি · নরমাল সাইটে ইনপুট: <span x-text="nf.sum.onNormal"></span> টি · হাতে তোলার সাথে মিলেছে: <span x-text="nf.sum.manual"></span> টি</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <label>আলাদা দাম না দেওয়া ক্যাটাগরিতে বাড়তি ৳ <input type="number" min="0" x-model="nf.n" class="border rounded p-1 w-20" style="background:transparent"></label>
+        <label><input type="checkbox" x-model="nf.on" @change="saveNormal()"> নতুন ইনপুট নরমাল সাইটেও যাবে</label>
+      </div>
+      <template x-for="c in nf.sum.cats" :key="c.name">
+        <div class="flex flex-wrap items-center gap-2 border-t pt-2">
+          <b class="flex-1" x-text="c.name"></b>
+          <span x-text="'মোট '+c.total+' · নরমালে '+c.onNormal"></span>
+          <input type="number" min="0" x-model="c.flat" placeholder="৳" class="border rounded p-1 w-20" style="background:transparent">
+          <button class="btn-ghost text-xs" :disabled="busy" @click="sendCat(c)">সেভ ও পাঠান</button>
+        </div>
+      </template>
+      <div class="flex flex-wrap gap-2">
+        <button class="btn-ghost text-xs" :disabled="busy" @click="sendAll()">🔄 সব ক্যাটাগরি একসাথে পাঠান</button>
+        <button class="btn-ghost text-xs text-red-600" :disabled="busy" @click="cleanNormal()">🧹 নরমাল সাইট থেকে সব ক্লিন</button>
+      </div>
     </div>
   </div>
 
@@ -11459,13 +11468,16 @@ function dbzMgr(){return{
   api:(localStorage.getItem('dd_cj_api')||(window.DD_CONFIG&&window.DD_CONFIG.renderUrl)||'').replace(/\/+$/,''),
   get P(){return Alpine.$data(document.documentElement)},
   busy:false,msg:'',err:'',st:null,dash:null,wallet:null,sec:{token:'',webhook:''},baseUrl:'',ss:{autoIntervalHours:0,inStockQty:100,syncContent:false},
-  nf:{n:'',on:false},
-  _ids(){return Object.keys(this.impSel).filter(k=>this.impSel[k]).map(Number)},
-  async saveNormal(amt){await this.run(async()=>{const b={normal:{enabled:this.nf.on}};if(this.nf.n!==''&&this.nf.n!=null)b.normal.flat=Number(this.nf.n);else if(amt||this.nf.on)throw new Error('আগে টাকার অঙ্ক লিখুন');await this.call('PUT','/settings',b);await this.loadStatus()},'সেভ হয়েছে')},
-  async sendNormal(sel){const pids=sel?this._ids():undefined;if(sel&&!pids.length){alert('আগে ইম্পোর্ট করা তালিকা থেকে পণ্য বাছাই করুন');return}if(this.nf.n===''||this.nf.n==null){alert('আগে টাকার অঙ্ক লিখুন');return}
-    if(!confirm((sel?pids.length+' টি':'সব ইম্পোর্ট করা')+' পণ্য রিসেলার দাম + ৳'+this.nf.n+' দামে নরমাল সাইটে যাবে/আপডেট হবে। চালাবেন?'))return;
-    await this.run(async()=>{const j=await this.call('POST','/normal/publish',{flat:Number(this.nf.n),pids});await this.loadStatus();this.msg='✅ নতুন '+j.created+' টি, আপডেট '+j.updated+' টি'+(j.skipped?', বাদ '+j.skipped+' টি (একই নাম আছে বা দাম নেই)':'')})},
-  async removeNormal(){const pids=this._ids();if(!confirm((pids.length?pids.length+' টি বাছাই করা':'সব')+' পণ্য নরমাল সাইট থেকে সরাবেন? (রিসেলার সাইটে থাকবে)'))return;await this.run(async()=>{const j=await this.call('POST','/normal/remove',{pids,all:!pids.length});this.msg=j.removed+' টি সরানো হয়েছে'})},
+  nf:{n:'',on:false,open:false,sum:{total:0,onNormal:0,manual:0,cats:[]}},
+  async loadNormal(){const j=await this.call('GET','/normal/summary');j.cats.forEach(c=>c.flat=c.flat??'');this.nf.sum=j},
+  async saveNormal(){await this.run(async()=>{const b={normal:{enabled:this.nf.on}};if(this.nf.n!==''&&this.nf.n!=null)b.normal.flat=Number(this.nf.n);await this.call('PUT','/settings',b)},'সেভ হয়েছে')},
+  _done(j){this.msg='✅ নতুন '+j.created+' টি, আপডেট '+j.updated+' টি'+(j.skipped?', বাদ '+j.skipped+' টি (দাম দেওয়া নেই বা একই নাম)':'')},
+  async sendCat(c){const empty=c.flat===''||c.flat==null;if(empty&&(this.nf.n===''||this.nf.n==null)){alert('এই ক্যাটাগরির টাকার অঙ্ক লিখুন');return}
+    if(!confirm(c.name+': '+c.total+' টি পণ্য, রিসেলার দাম + ৳'+(empty?this.nf.n:c.flat)+'। চালাবেন?'))return;
+    await this.run(async()=>{const j=await this.call('POST','/normal/publish',{cat:c.name,amount:empty?'':Number(c.flat),flat:this.nf.n===''?undefined:Number(this.nf.n)});await this.loadNormal();this._done(j)})},
+  async sendAll(){if(!confirm('সব ক্যাটাগরির পণ্য সেভ করা অঙ্কে নরমাল সাইটে পাঠাবেন?'))return;
+    await this.run(async()=>{const j=await this.call('POST','/normal/publish',{flat:this.nf.n===''?undefined:Number(this.nf.n)});await this.loadNormal();this._done(j)})},
+  async cleanNormal(){if(!confirm('রিসেলিং থেকে পাঠানো সব পণ্য নরমাল সাইট থেকে মুছবেন? রিসেলিং সাইটে সব থাকবে।'))return;await this.run(async()=>{const j=await this.call('POST','/normal/remove',{all:true});await this.loadNormal();this.msg=j.removed+' টি সরানো হয়েছে'})},
   mode:'feed',feed:[],fsel:{},fhide:true,feedActive:false,feedCur:[1],feedNext:1,feedHidden:0,f:{search:'',category_id:'',stock:'',imported:'no'},page:1,rows:[],hasMore:false,total:null,loading:false,sel:{},supCats:[],banaCats:[],catMap:{},job:null,_jt:null,
   posts:[],viewMode:'feed',media:{},extra:{},_mq:[],_mrun:0,insPid:'',insOut:'',ibusy:false,allCat:(()=>{try{return localStorage.getItem('dd_bd_allcat')||''}catch(e){return ''}})(),pv:null,pvBusy:false,pvForm:{},bulk:null,diag:null,diagList:null,diagBusy:false,
   _supInfo:{},
@@ -11812,5 +11824,42 @@ window.ddRejectReason=info=>new Promise(done=>{
   document.body.appendChild(w);t.focus();
 });
 </script>
+<!-- ══ অফার ম্যানেজার (settings/offers) ══ -->
+<style>#ddab{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9000}#ddab,#ddap button{background:#d6102a;color:#fff;border:0;border-radius:9px;padding:8px 14px;margin:3px;font:inherit}
+#ddap{position:fixed;inset:0;z-index:2147483000;background:#fff;color:#222;overflow:auto;padding:14px;margin:0}#ddap input,#ddap textarea{display:block;width:100%;max-width:520px;border:1px solid #bbb;border-radius:8px;padding:8px;margin:4px 0 10px;background:#fff;color:#222}</style>
+<button id="ddab" type="button">🎁 অফার</button>
+<script>(function(){var list=[],edit=-1;var DEF=[{title:'টপ ১০ রিসেলার ডেলিভারি বোনাস',details:'যারা সবচেয়ে বেশি পণ্য ডেলিভারি করবেন, সর্বোচ্চ ১০ জন পাবেন নগদ বোনাস। শুধু ডেলিভার্ড পণ্য গোনা হবে, অর্ডার করলেই হবে না।',start:'2027-01-01',end:'2027-02-15',count:10,levels:[{name:'৫০টি পণ্য ডেলিভারি',amount:5000},{name:'৩০টি পণ্য ডেলিভারি',amount:3000},{name:'২০টি পণ্য ডেলিভারি',amount:1500}]},
+{title:'টপ ৩০ লিডারের ৳৩০,০০০ টিম সেলস বোনাস',details:'উইন্টার অফার: টোটাল টিম সেলস এর উপর ভিত্তি করে সেরা ৩০ জন লিডার পাবেন মোট ৳৩০,০০০ বোনাস। (শীতের তীব্রতা ও অর্ডারের রেশিও অনুযায়ী অফার ২০ তারিখ পর্যন্ত চলতে পারে)',start:'2026-11-01',end:'2027-01-10',count:30,levels:Array.from({length:30},function(_,i){return{name:(i+1).toLocaleString('bn-BD')+' নম্বর',amount:1000}})}];
+
+function $(i){return document.getElementById(i)}
+function el(p,t,x){var e=document.createElement(t);if(x!=null)e.textContent=x;p.appendChild(e);return e}
+function btn(p,x,f){var b=el(p,'button',x);b.type='button';b.onclick=function(){Promise.resolve(f()).catch(function(e){alert('হয়নি: '+(e&&e.message||e))})};return b}
+function field(p,label,id,type,v){el(p,'label',label);var i=el(p,type==='area'?'textarea':'input');i.id=id;if(type!=='area')i.type=type;else i.rows=6;i.value=v||''}
+async function save(next){await window.$db.multiUpdate({'settings/offers':next.length?next:[{title:''}]});list=next;edit=-1;draw()}
+function mask(p){p=String(p).replace(/[\s-]/g,'');if(p.indexOf('#')>=0)return p;p=p.replace(/^\+?88/,'');if(!/^01\d{9}$/.test(p))throw new Error('মোবাইল নম্বর ইংরেজি ১১ সংখ্যায় লিখুন: '+p);return p.slice(0,3)+'#####'+p.slice(-3)}
+function lines(id){return $(id).value.split('\n').map(function(s){return s.trim()}).filter(Boolean)}
+function money(s){var a=Number(String(s).replace(/[,৳\s]/g,''));if(!(a>0))throw new Error('টাকার অঙ্ক ইংরেজি সংখ্যায় লিখুন: '+s);return a}
+function read(){var N=Math.floor(Number($('o_n').value));if(!(N>0&&N<=200))throw new Error('কতজন পাবে লিখুন (১ থেকে ২০০)');
+ var lv=lines('o_l').map(function(s,i){var p=s.split('=');return{name:p.length>1?p[0].trim():(i+1)+' নম্বর',amount:money(p[p.length-1])}});
+ if(lv.length===1&&N>1&&lines('o_l')[0].indexOf('=')<0){var amt=lv[0].amount;lv=Array.from({length:N},function(_,i){return{name:(i+1)+' নম্বর',amount:amt}})}
+ if(!lv.length||lv.length>N)throw new Error('লেভেল দিন, আর লেভেল যেন জনসংখ্যার বেশি না হয়');
+ var w=lines('o_w').map(function(s){var p=s.split(',').map(function(x){return x.trim()});if(p.length<2||!p[0])throw new Error('বিজয়ী লিখুন: নাম, নম্বর — '+s);var r={name:p[0],phone:mask(p[1])};if(p[2])r.amount=money(p[2]);else if(lv.length!==N)throw new Error('এই অফারে বিজয়ীর টাকাও লিখুন: নাম, নম্বর, টাকা');return r});
+ if(w.length>N)throw new Error('বিজয়ী '+N+' জনের বেশি হতে পারবে না');
+ var o={title:$('o_t').value.trim(),details:$('o_d').value.trim(),start:$('o_s').value,end:$('o_e').value,count:N,levels:lv};if(w.length)o.winners=w;if(!o.title||!o.start||!o.end||o.end<o.start)throw new Error('শিরোনাম আর সঠিক তারিখ দিন');return o}
+function form(o){$('o_t').value=o.title;$('o_d').value=o.details||'';$('o_s').value=o.start;$('o_e').value=o.end;$('o_n').value=o.count||(o.levels||[]).length;$('o_l').value=(o.levels||[]).map(function(l){return l.name+' = '+l.amount}).join('\n');$('o_w').value=(o.winners||[]).map(function(w){return w.name+', '+w.phone+(w.amount?', '+w.amount:'')}).join('\n')}
+async function count(o,box){var all=await window.$db.getOnce('orders'),by={},a=Date.parse(o.start+'T00:00:00+06:00'),z=Date.parse(o.end+'T23:59:59+06:00');
+ function ms(v){return typeof v==='number'?v:Date.parse(v)||0}
+ Object.values(all||{}).forEach(function(d){if(!d||!d.resellerPhone||d.status==='বাতিল'||d.status==='রিটার্ন')return;var it=Object.values(d.items||{}).filter(Boolean),per=it.some(function(i){return i.itemStatus});
+  it.forEach(function(i){if(!(per?i.itemStatus==='delivered':(d.commissionCredited||d.status==='ডেলিভার্ড')))return;var at=ms(i.deliveredAt||i.statusAt||d.deliveredAt||d.timestamp||d.createdAt);if(at<a||at>z)return;
+   var r=by[d.resellerPhone]=by[d.resellerPhone]||{n:d.resellerName||'',q:0};r.q+=Math.max(1,Math.floor(Number(i.qty||i.quantity)||1))})});
+ box.textContent='';var rows=Object.keys(by).sort(function(x,y){return by[y].q-by[x].q});if(!rows.length)el(box,'p','এই সময়ে কোনো ডেলিভারি পাওয়া যায়নি।');
+ rows.forEach(function(p,k){el(box,'p',(k+1)+'. '+by[p].n+' '+p+' — '+by[p].q+' টি পণ্য')})}
+function draw(){var b=$('ddap');if(!b){b=el(document.body,'div');b.id='ddap'}b.textContent='';btn(b,'✕ বন্ধ',function(){b.remove();edit=-1});
+ list.forEach(function(o,i){var d=el(b,'div');el(d,'h3',o.title+' ('+o.start+' → '+o.end+')');btn(d,'এডিট',function(){edit=i;form(o)});btn(d,'মুছুন',function(){if(confirm('অফারটি মুছবেন?'))return save(list.filter(function(_,j){return j!==i}))});var box;btn(d,'ডেলিভারি হিসাব',function(){return count(o,box)});box=el(d,'div')});
+ el(b,'h3','নতুন অফার / এডিট');btn(b,'প্রস্তুত অফার বসান',function(){form({count:10,title:'ডেলিভারি বোনাস অফার',details:'শুধু ডেলিভার্ড পণ্য গোনা হবে। সর্বোচ্চ ১০ জন পাবেন।',start:'2027-01-01',end:'2027-02-15',count:10,levels:[{name:'৫০টি পণ্য ডেলিভারি',amount:5000},{name:'৩০টি পণ্য ডেলিভারি',amount:3000},{name:'২০টি পণ্য ডেলিভারি',amount:1500}]})});
+ field(b,'শিরোনাম','o_t','text');field(b,'বিবরণ','o_d','area');field(b,'শুরু','o_s','date');field(b,'শেষ','o_e','date');field(b,'কতজন মেম্বার পাবে','o_n','number');field(b,'লেভেল (প্রতি লাইনে: নাম = টাকা। সবাই সমান পেলে শুধু অঙ্ক)','o_l','area');field(b,'বিজয়ী (অফার শেষে, ক্রম অনুযায়ী প্রতি লাইনে: নাম, নম্বর, টাকা—ঐচ্ছিক)','o_w','area');
+ btn(b,'✅ পাবলিশ করুন',function(){var o=read(),n=list.slice();if(edit>=0)n[edit]=o;else n.push(o);if(confirm('ইউজার সাইটে পাবলিশ করবেন?'))return save(n)})}
+$('ddab').onclick=async function(){try{var v=await window.$db.getOnce('settings/offers');list=v?Object.values(v).filter(function(o){return o&&o.title}):DEF.slice();draw()}catch(e){alert('লোড হয়নি, লগইন করে আবার চেষ্টা করুন')}};
+})();</script>
 </body>
 </html>
